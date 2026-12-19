@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BottomMenu, ProfilLink, SidebarMenu } from "@/components/sidebar-menu";
-import { Glyph, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { getPasien } from "@/lib/pasien";
 import { panggilan } from "@/lib/program";
 
@@ -14,7 +14,6 @@ export default function MenuLayout({ children }: LayoutProps<"/">) {
         <SidebarMenu />
         <div className="flex-1" />
         <div className="flex flex-col gap-2.5 rounded-[20px] bg-teal-100 px-[18px] py-5">
-          <Glyph name="shield" size={22} className="text-teal-600" />
           <p className="t-h4">Keluhan terasa berat?</p>
           <p className="t-caption text-ink-muted">
             Hubungi petugas Puskesmas Mlati atau tenaga kesehatan Anda.
