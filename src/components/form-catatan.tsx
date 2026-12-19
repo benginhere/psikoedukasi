@@ -5,7 +5,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import { simpanCatatan, type CatatanState } from "@/app/(pasien)/catatan-actions";
 import { FormError } from "@/components/field";
 import { Button, Glyph } from "@/components/ui";
-import { KELUHAN, PERASAAN, tonePerasaan, type Tone } from "@/lib/program";
+import { KELUHAN, MODUL, PERASAAN, tonePerasaan, type Tone } from "@/lib/program";
 
 export type NilaiCatatan = {
   perasaan: number;
@@ -165,7 +165,7 @@ export function FormCatatan({
 
   const tip = cemas > 6 && (
     <Link
-      href="/video?t=105"
+      href={`/video?t=${MODUL[1].mulai}`}
       className="t-caption flex w-full items-center gap-2.5 rounded-[14px] bg-teal-100 px-3.5 py-3 text-teal-600 hover:underline"
     >
       <Glyph name="wind" size={18} />

@@ -81,7 +81,7 @@ async function BerandaPageIsi() {
         ? `Target minggu ini tercapai (${jumlah[1]} kali)`
         : `${jumlah[1]} dari ${napas.target} kali minggu ini`,
     selesai: jumlah[1] >= napas.target,
-    href: "/video?t=105",
+    href: `/video?t=${MODUL[1].mulai}`,
     aksi: "Latihan",
   });
   tugas.push({

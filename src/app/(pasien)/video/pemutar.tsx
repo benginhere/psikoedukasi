@@ -122,6 +122,25 @@ export function PemutarVideo({
     return () => clearInterval(id);
   }, [simulasi, main, setPosisi, simpan]);
 
+  /* Atur durasi, posisi awal, dan kecepatan sekali saja setelah metadata video terbaca.
+     Video yang sudah ada di cache bisa selesai memuat metadata sebelum React terpasang,
+     sehingga onLoadedMetadata terlewat; efek di bawah menangani kasus itu. */
+  const sudahSiap = useRef(false);
+  const siapkanVideo = useCallback(
+    (v: HTMLVideoElement) => {
+      if (sudahSiap.current) return;
+      sudahSiap.current = true;
+      if (Number.isFinite(v.duration) && v.duration > 0) setDurasi(v.duration);
+      if (mulai > 0) v.currentTime = mulai;
+      v.playbackRate = kecepatanRef.current;
+    },
+    [mulai],
+  );
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && v.readyState >= HTMLMediaElement.HAVE_METADATA) siapkanVideo(v);
+  }, [siapkanVideo]);
+
   const putar = useCallback(() => {
     const v = videoRef.current;
     if (v) {
@@ -226,12 +245,7 @@ export function PemutarVideo({
                 playsInline
                 crossOrigin={captionsUrl ? "anonymous" : undefined}
                 className="absolute inset-0 size-full bg-ink object-contain"
-                onLoadedMetadata={(e) => {
-                  const v = e.currentTarget;
-                  if (Number.isFinite(v.duration) && v.duration > 0) setDurasi(v.duration);
-                  if (mulai > 0) v.currentTime = mulai;
-                  v.playbackRate = kecepatanRef.current;
-                }}
+                onLoadedMetadata={(e) => siapkanVideo(e.currentTarget)}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
                   setPosisi(v.currentTime, !v.paused && !v.seeking);
