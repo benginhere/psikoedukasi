@@ -3,12 +3,11 @@ import Memuat from "../loading";
 import type { Metadata } from "next";
 import { FormCatatan } from "@/components/form-catatan";
 import { Card, PageHeader, Progress } from "@/components/pasien-ui";
-import { LogAkses, Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
+import { Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink } from "@/components/ui";
 import { hitungKunjungan, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
 import {
   getCatatan,
-  getLog,
   getLogSejak,
   getPasien,
   getPenerapan,
@@ -21,28 +20,21 @@ export const metadata: Metadata = { title: "Pemantauan · Psikoedukasi" };
 
 /* Halaman 04 · Pemantauan, Figma node 6:93 */
 /* Isi halaman dimuat di dalam Suspense agar kerangka tampil seketika saat berpindah halaman. */
-export default function PemantauanPage(props: Parameters<typeof PemantauanPageIsi>[0]) {
+export default function PemantauanPage() {
   return (
     <Suspense fallback={<Memuat />}>
-      <PemantauanPageIsi {...props} />
+      <PemantauanPageIsi />
     </Suspense>
   );
 }
 
-async function PemantauanPageIsi({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const semuaLog = (await searchParams).log === "semua";
-  const [{ profil, hari, minggu }, sesiVideo, penerapan, catatan, log] =
-    await Promise.all([
-      getPasien(),
-      getSesiVideo(),
-      getPenerapan(),
-      getCatatan(60),
-      getLog(semuaLog ? 100 : 5),
-    ]);
+async function PemantauanPageIsi() {
+  const [{ profil, hari, minggu }, sesiVideo, penerapan, catatan] = await Promise.all([
+    getPasien(),
+    getSesiVideo(),
+    getPenerapan(),
+    getCatatan(60),
+  ]);
   const mulai = profil.mulai_program;
 
   // Waktu akses minggu berjalan (batas minggu dihitung dalam WIB).
@@ -110,7 +102,6 @@ async function PemantauanPageIsi({
             catatan={catatan}
           />
           <Perkembangan minggu={minggu} rata={rata} />
-          <LogAkses log={log} semua={semuaLog} href="/pemantauan" />
         </div>
 
         <Card className="flex w-full flex-col gap-[22px] p-5 sm:p-7 xl:w-[400px] xl:shrink-0" as="section">

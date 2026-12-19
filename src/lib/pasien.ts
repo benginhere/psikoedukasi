@@ -105,18 +105,6 @@ export const getCatatan = cache(async (hariTerakhir = 60) => {
   return (data ?? []) as Catatan[];
 });
 
-export const getLog = cache(async (batas = 20) => {
-  if (demo.demoAktif()) return connection().then(() => demo.demoLog().slice(0, batas));
-  const { supabase, profil } = await getPasien();
-  const { data } = await supabase
-    .from("log_aktivitas")
-    .select("id, halaman, aktivitas, perangkat, mulai, durasi_detik")
-    .eq("user_id", profil.id)
-    .order("mulai", { ascending: false })
-    .limit(batas);
-  return (data ?? []) as Log[];
-});
-
 /** Log sejak waktu tertentu (ISO), terlama dulu. */
 export const getLogSejak = cache(async (sejakIso: string) => {
   if (demo.demoAktif()) return connection().then(() => demo.demoLog().filter((l) => Date.parse(l.mulai) >= Date.parse(sejakIso)).reverse());
