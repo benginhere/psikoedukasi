@@ -72,7 +72,7 @@ seseorang bisa masuk ke akunnya, jadi kode pasien sebaiknya tidak mudah ditebak.
 
 | Lokasi | Isi |
 |---|---|
-| `src/app/page.tsx` | 01 · Landing Page |
+| `src/app/page.tsx` | Tidak ada halaman depan: `/` langsung ke Masuk (atau Beranda bila sudah masuk) |
 | `src/app/(auth)/masuk`, `daftar` | 01a · Masuk, 01b · Daftar |
 | `src/app/(auth)/actions.ts` | Proses masuk, daftar, keluar |
 | `src/app/(pasien)/(menu)/beranda` | 02 · Beranda Pasien |

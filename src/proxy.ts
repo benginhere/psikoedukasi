@@ -38,6 +38,12 @@ export async function proxy(request: NextRequest) {
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
 
+  // Tidak ada halaman depan: langsung ke Masuk, atau ke Beranda bila sudah masuk.
+  if (path === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = signedIn ? "/beranda" : "/masuk";
+    return NextResponse.redirect(url);
+  }
   if (!signedIn && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/masuk";
