@@ -67,7 +67,7 @@ async function BerandaPageIsi() {
   if (sesiBerikut && statusSesi(sesiBerikut.no, mulai, hari, sesiVideo) === "terbuka") {
     tugas.push({
       judul: `Tonton video · Sesi ${sesiBerikut.no}`,
-      ket: "4 modul · ±7 menit, boleh bersama keluarga",
+      ket: "4 modul · ±5 menit, boleh bersama keluarga",
       selesai: false,
       href: `/video?sesi=${sesiBerikut.no}`,
       aksi: "Tonton",
@@ -181,7 +181,7 @@ async function BerandaPageIsi() {
             tone="rose"
             bg="bg-rose-50"
             judul="Putar Video"
-            ket="4 modul · ±7 menit"
+            ket="4 modul · ±5 menit"
           />
           <AksesCepat
             href="/catatan"
@@ -278,7 +278,7 @@ function SesiBerikutnya({
       <p className="t-body-lg relative opacity-90">{isi}</p>
       <div className="relative flex flex-wrap gap-2.5 pt-2">
         {chipTanggal && <Chip icon="calendar">{chipTanggal}</Chip>}
-        <Chip icon="clock">±7 menit</Chip>
+        <Chip icon="clock">±5 menit</Chip>
         <Chip icon="users">Bersama keluarga</Chip>
       </div>
       {terbuka && sesi && (

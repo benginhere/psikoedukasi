@@ -221,6 +221,7 @@ export function PemutarVideo({
               <video
                 ref={videoRef}
                 src={videoUrl}
+                poster={videoUrl.startsWith("/media/") ? "/media/psikoedukasi-poster.jpg" : undefined}
                 preload="metadata"
                 playsInline
                 crossOrigin={captionsUrl ? "anonymous" : undefined}
@@ -256,8 +257,9 @@ export function PemutarVideo({
             )}
           </div>
 
-          {/* Kontrol (melayang di atas ilustrasi pada layar lebar) */}
-          <div className="p-3 md:absolute md:inset-x-6 md:bottom-6 md:p-0">
+          {/* Kontrol: melayang di atas ilustrasi pada layar lebar. Untuk video asli selalu di bawah
+              video, agar tidak menutupi takarir yang tertanam di bagian bawah gambar. */}
+          <div className={simulasi ? "p-3 md:absolute md:inset-x-6 md:bottom-6 md:p-0" : "p-3"}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[18px] bg-card px-4 py-3 sm:flex-nowrap md:h-[54px] md:px-5">
               <button
                 type="button"
@@ -511,7 +513,7 @@ function Ilustrasi({ waktu, modul, cc }: { waktu: number; modul: number; cc: boo
   let skala = 1;
 
   if (modul === 1) {
-    // Siklus napas 14 detik, diselaraskan agar 02:10 jatuh pada "Tarik".
+    // Siklus napas 14 detik, diselaraskan agar titik interaktif pertama jatuh pada "Tarik".
     let s = (((waktu - TITIK_INTERAKTIF[0]) % 14) + 14) % 14;
     let f: (typeof NAPAS)[number] = NAPAS[0];
     for (const fase of NAPAS) {

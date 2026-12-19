@@ -23,8 +23,8 @@ import {
 const LAMA_PROGRAM = 28;
 
 const DESKRIPSI_SESI: Record<1 | 2 | 3, string> = {
-  1: "Tonton video psikoedukasi lengkap (4 modul, ±7 menit), lalu mulai terapkan modulnya.",
-  2: "Tonton ulang video psikoedukasi (4 modul, ±7 menit). Bisa ditonton kapan saja hari itu.",
+  1: "Tonton video psikoedukasi lengkap (4 modul, ±5 menit), lalu mulai terapkan modulnya.",
+  2: "Tonton ulang video psikoedukasi (4 modul, ±5 menit). Bisa ditonton kapan saja hari itu.",
   3: "Tonton ulang video bila Anda merasa perlu. Sesi ini opsional.",
 };
 

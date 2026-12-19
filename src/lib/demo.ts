@@ -28,7 +28,7 @@ export function demoProfil(): Profil {
 
 export function demoSesiVideo(): SesiVideo[] {
   return [
-    { sesi: 1, posisi_detik: 420, ditonton_detik: 420, selesai: true, diperbarui: new Date().toISOString() },
+    { sesi: 1, posisi_detik: 300, ditonton_detik: 300, selesai: true, diperbarui: new Date().toISOString() },
   ];
 }
 
@@ -73,7 +73,7 @@ export function demoLog(): Log[] {
     [1, "/modul", "Membuka halaman Modul Saya", 300, "Ponsel"],
     [2, "/catatan", "Mengisi catatan keluhan harian", 120, "Ponsel"],
     [4, "/video", "Menonton ulang bagian Modul 2", 240, "Tablet"],
-    [6, "/video", "Menonton video lengkap · Sesi 1", 420, "Ponsel"],
+    [6, "/video", "Menonton video lengkap · Sesi 1", 300, "Ponsel"],
   ];
   return rows.map(([lalu, halaman, aktivitas, durasi, perangkat], i) => ({
     id: i + 1,

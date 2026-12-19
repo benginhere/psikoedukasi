@@ -129,7 +129,7 @@ async function Isi({ searchParams }: { searchParams: Params }) {
       sesi={sesi}
       mulai={mulai}
       ditontonAwal={tersimpan?.ditonton_detik ?? 0}
-      videoUrl={process.env.NEXT_PUBLIC_VIDEO_URL || null}
+      videoUrl={process.env.NEXT_PUBLIC_VIDEO_URL || "/media/psikoedukasi.mp4"}
       captionsUrl={process.env.NEXT_PUBLIC_VIDEO_CAPTIONS_URL || null}
       profil={<ProfilLink nama={profil.nama} panggilan={panggilan(profil.nama)} />}
     />

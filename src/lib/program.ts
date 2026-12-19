@@ -9,8 +9,9 @@ export const TONE = {
   violet: { soft: "bg-violet-100", softAlt: "bg-violet-100", text: "text-violet-600", solid: "bg-violet-600" },
 } as const;
 
-/** Panjang video (detik) dan titik mulai tiap modul. Sesuaikan bila video final berbeda. */
-export const VIDEO_DURASI = 420;
+/** Panjang video (detik) dan titik mulai tiap modul, sesuai video final (public/media/psikoedukasi.mp4).
+    Modul 1 dimulai dari 0 agar pembuka ikut terputar; judul Modul 1 muncul di 0:23. */
+export const VIDEO_DURASI = 300;
 
 export const MODUL = [
   {
@@ -30,7 +31,7 @@ export const MODUL = [
     judul: "Mindful Breathing",
     icon: "wind",
     tone: "teal",
-    mulai: 105,
+    mulai: 87,
     ringkas:
       "Latihan napas dalam untuk meredakan ketegangan fisik dan denyut jantung saat cemas.",
     tugas: "Latihan napas 3–5 kali seminggu",
@@ -42,7 +43,7 @@ export const MODUL = [
     judul: "Pemecahan Masalah",
     icon: "lightbulb",
     tone: "amber",
-    mulai: 210,
+    mulai: 172,
     ringkas:
       "Mengubah pikiran negatif otomatis menjadi penilaian yang lebih rasional dan adaptif.",
     tugas: "Ubah 1 pikiran negatif tiap minggu",
@@ -54,7 +55,7 @@ export const MODUL = [
     judul: "Dukungan Keluarga",
     icon: "users",
     tone: "violet",
-    mulai: 315,
+    mulai: 241,
     ringkas: "Komunikasi asertif dan terbuka dengan keluarga serta caregiver.",
     tugas: "1 obrolan terbuka dengan keluarga",
     tugasSingkat: "Obrolan dengan keluarga",

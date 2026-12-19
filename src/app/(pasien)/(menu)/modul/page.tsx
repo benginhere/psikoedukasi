@@ -47,7 +47,7 @@ async function ModulPageIsi() {
       <PageHeader
         overline="Modul Saya"
         title="Satu video, empat modul"
-        subtitle="Durasi total 5–8 menit · ditonton 2–3 kali selama 4 minggu"
+        subtitle="Durasi total 5 menit · ditonton 2–3 kali selama 4 minggu"
         actions={
           <Tag tone="teal">
             Sesi {jumlahSelesai} dari 3 selesai

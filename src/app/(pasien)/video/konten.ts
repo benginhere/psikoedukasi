@@ -60,7 +60,7 @@ export const NAPAS = [
 ] as const;
 
 /** Titik interaktif di linimasa (detik). */
-export const TITIK_INTERAKTIF = [130, 252] as const;
+export const TITIK_INTERAKTIF = [121, 209] as const;
 
 export const TIPS: readonly { overline: string; teks: string; link?: { href: string; label: string } }[] = [
   {
@@ -70,7 +70,7 @@ export const TIPS: readonly { overline: string; teks: string; link?: { href: str
   },
   { overline: "", teks: "" }, // Modul 2 memakai pertanyaan interaktif.
   {
-    overline: "Titik interaktif · 04:12",
+    overline: "Titik interaktif · 03:29",
     teks: "Coba sekarang: pikirkan satu kekhawatiran minggu ini, lalu cari satu sudut pandang yang lebih seimbang.",
     link: { href: "/catatan", label: "Tulis di Catatan Harian" },
   },

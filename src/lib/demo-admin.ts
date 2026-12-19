@@ -170,9 +170,9 @@ function buat(i: number, hari: string): Lengkap {
   const sesi: SesiVideo[] = [];
   const diperbarui = pukul(mulai, 19, 20);
   if (pola !== "belum-aktif" && rnd() < (pola === "jarang" || pola === "menghilang" ? 0.5 : 0.97))
-    sesi.push({ sesi: 1, posisi_detik: 420, ditonton_detik: 420, selesai: true, diperbarui });
+    sesi.push({ sesi: 1, posisi_detik: 300, ditonton_detik: 300, selesai: true, diperbarui });
   if (lalu >= 14 && sesi.length && rnd() < 0.8)
-    sesi.push({ sesi: 2, posisi_detik: 420, ditonton_detik: 400, selesai: true, diperbarui });
+    sesi.push({ sesi: 2, posisi_detik: 300, ditonton_detik: 285, selesai: true, diperbarui });
 
   // Penerapan modul per minggu (minggu berjalan sebanding dengan hari yang sudah lewat).
   const penerapan: Penerapan[] = [];

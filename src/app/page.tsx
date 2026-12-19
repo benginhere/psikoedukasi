@@ -15,7 +15,7 @@ const menu = [
 
 const stats = [
   { angka: "1", ket: ["Video 2D berisi", "4 modul"] },
-  { angka: "5–8", ket: ["Menit durasi", "total video"] },
+  { angka: "5", ket: ["Menit durasi", "total video"] },
   { angka: "2–3×", ket: ["Sesi selama", "program"] },
   { angka: "4", ket: ["Minggu", "pendampingan"] },
 ];
@@ -259,7 +259,7 @@ export default function LandingPage() {
                   <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-rose-100">
                     <span className="absolute inset-y-0 left-0 w-[31%] rounded-full bg-rose-600" />
                   </span>
-                  <span className="t-caption text-ink-muted">02:10 / 07:00</span>
+                  <span className="t-caption text-ink-muted">02:01 / 05:00</span>
                 </div>
               </div>
               <div className="absolute -bottom-6 left-4 flex items-center gap-3 rounded-[18px] bg-card py-3.5 pr-5 pl-4 shadow-[0px_12px_30px_0px_#80264d1a] lg:-left-9">
@@ -282,7 +282,7 @@ export default function LandingPage() {
               <p className="t-overline text-rose-600">Materi Intervensi</p>
               <h2 className="t-h2">Empat modul dalam satu video</h2>
               <p className="t-body-lg max-w-[720px] text-ink-muted">
-                Keempat modul dirangkai dalam satu video animasi 2D berdurasi total 5–8
+                Keempat modul dirangkai dalam satu video animasi 2D berdurasi total 5
                 menit. Video ditonton 2–3 kali selama 4 minggu, dan Anda bisa langsung
                 melompat ke bagian modul yang paling dibutuhkan.
               </p>
@@ -302,7 +302,7 @@ export default function LandingPage() {
               <p className="t-overline text-rose-600">Alur Program</p>
               <h2 className="t-h2">4 minggu pendampingan yang ringan dijalani</h2>
               <p className="t-body-lg max-w-[680px] text-ink-muted">
-                Satu video 5–8 menit berisi 4 modul, ditonton 2–3 kali selama 4 minggu — di
+                Satu video 5 menit berisi 4 modul, ditonton 2–3 kali selama 4 minggu — di
                 rumah, di ruang tunggu, atau bersama keluarga.
               </p>
             </div>
