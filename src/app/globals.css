@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Token desain dari Figma (00 · Komponen & Token) */
+@theme {
+  --color-page: #fff9f6;
+  --color-card: #ffffff;
+  --color-ink: #2b2230;
+  --color-ink-muted: #6e6372;
+  --color-line: #efe3e6;
+  --color-on-brand: #ffffff;
+
+  --color-rose-50: #fff1f5;
+  --color-rose-100: #fbe3eb;
+  --color-rose-600: #c2456b;
+  --color-rose-700: #a8365a;
+  --color-teal-100: #ddf2ee;
+  --color-teal-600: #2e8b7f;
+  --color-amber-100: #fbefd6;
+  --color-amber-600: #b97a12;
+  --color-violet-100: #ece8fa;
+  --color-violet-600: #6d5bba;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer components {
+  .t-display, .t-h2, .t-stat {
+    font-variation-settings: "SOFT" 0, "WONK" 1;
+  }
+  /* Gaya teks dari Figma */
+  .t-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.5rem, 5vw, 60px);
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+  .t-h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2rem, 3.6vw, 42px);
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+  }
+  .t-stat {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.005em;
+  }
+  .t-h3 { font-weight: 700; font-size: 21px; line-height: 1.35; }
+  .t-h4 { font-weight: 700; font-size: 17px; line-height: 1.4; }
+  .t-body-lg { font-size: 18px; line-height: 1.65; }
+  .t-body { font-size: 15px; line-height: 1.6; }
+  .t-label { font-weight: 600; font-size: 15px; line-height: 1.4; }
+  .t-label-sm { font-weight: 600; font-size: 13px; line-height: 1.4; }
+  .t-caption { font-weight: 500; font-size: 13px; line-height: 1.5; }
+  .t-overline {
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
