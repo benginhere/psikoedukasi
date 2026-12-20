@@ -12,14 +12,13 @@ import {
   type ReactNode,
 } from "react";
 import { Button, ButtonLink, Glyph, type GlyphName } from "@/components/ui";
-import { MODUL, SESI, TONE, VIDEO_DURASI, formatDetik } from "@/lib/program";
+import { MODUL, TONE, VIDEO_DURASI, formatDetik } from "@/lib/program";
 import { simpanProgres } from "./actions";
 import { LABEL_LAYAR, NAPAS, POIN, TEKS_LAYAR, TIPS, TITIK_INTERAKTIF } from "./konten";
 
 const KECEPATAN = [1, 1.25, 0.75] as const;
 const SIMPAN_TIAP_MS = 15_000;
 
-const KETERANGAN_SESI = ["video lengkap", "tonton ulang", "tonton ulang (opsional)"];
 
 /** Tampilkan/sembunyikan subtitle bawaan video (track VTT). */
 function aturTeks(video: HTMLVideoElement | null, tampil: boolean) {
@@ -37,14 +36,15 @@ function modulPada(detik: number) {
 }
 
 export function PemutarVideo({
-  sesi,
+  info,
   mulai,
   ditontonAwal,
   videoUrl,
   captionsUrl,
   profil,
 }: {
-  sesi: 1 | 2 | 3;
+  /** Menonton minggu berjalan: sudah berapa kali dari target, dan apakah hari ini sudah terhitung. */
+  info: { minggu: number; kali: number; target: number; hariIniDitonton: boolean };
   mulai: number;
   ditontonAwal: number;
   videoUrl: string | null;
@@ -76,6 +76,7 @@ export function PemutarVideo({
   const waktuRef = useRef(mulai);
   const kecepatanRef = useRef<number>(1);
   const detikDitonton = useRef(new Set<number>());
+  const [terhitung, setTerhitung] = useState(info.hariIniDitonton);
   const terakhirDisimpan = useRef("");
 
   const simpan = useCallback(() => {
@@ -84,10 +85,14 @@ export function PemutarVideo({
     const kunci = `${posisi}:${ditonton}`;
     if (kunci === terakhirDisimpan.current) return;
     terakhirDisimpan.current = kunci;
-    simpanProgres(sesi, posisi, ditonton).catch(() => {
-      terakhirDisimpan.current = "";
-    });
-  }, [sesi, ditontonAwal]);
+    simpanProgres(posisi, ditonton)
+      .then((r) => {
+        if (r.selesai) setTerhitung(true);
+      })
+      .catch(() => {
+        terakhirDisimpan.current = "";
+      });
+  }, [ditontonAwal]);
 
   /** Perbarui posisi; `diputar` = berasal dari pemutaran (bukan lompat), dihitung sebagai ditonton. */
   const setPosisi = useCallback((detik: number, diputar: boolean) => {
@@ -254,7 +259,8 @@ export function PemutarVideo({
   const idx = modulPada(waktu);
   const modul = MODUL[idx];
   const berikut = MODUL[idx + 1];
-  const infoSesi = SESI[sesi - 1];
+  // Hari ini baru terhitung: tambah satu ke hitungan minggu ini.
+  const kaliMinggu = info.kali + (terhitung && !info.hariIniDitonton ? 1 : 0);
 
   return (
     <main className="flex flex-col gap-6 px-5 pt-7 pb-14 sm:px-8 lg:flex-row lg:items-start lg:gap-8 lg:px-12 lg:pt-9">
@@ -266,7 +272,7 @@ export function PemutarVideo({
               4 MODUL · 1 VIDEO
             </span>
             <span className="t-label-sm rounded-full bg-rose-50 px-3 py-1.5 text-rose-700">
-              Sesi {sesi} · Minggu {infoSesi.minggu}
+              Minggu {info.minggu} · {kaliMinggu} dari {info.target} kali
             </span>
             <span className="t-label-sm rounded-full bg-card px-3 py-1.5 text-ink-muted">
               ±{Math.round(VIDEO_DURASI / 60)} menit
@@ -470,15 +476,19 @@ export function PemutarVideo({
               <Glyph name="calendar" size={20} />
             </span>
             <div className="flex flex-col gap-0.5">
-              <h2 className="t-h4">Sesi {sesi} dari 3</h2>
+              <h2 className="t-h4">
+                Minggu ini: {kaliMinggu} dari {info.target} kali
+              </h2>
               <p className="t-caption text-ink-muted">
-                Minggu {infoSesi.minggu} · {KETERANGAN_SESI[sesi - 1]}
+                {terhitung
+                  ? "Tontonan hari ini sudah tercatat"
+                  : `Minggu ${info.minggu} · target ${info.target} kali menonton`}
               </p>
             </div>
           </div>
           <p className="t-body text-ink-muted">
-            Tonton sampai akhir (±{Math.round(VIDEO_DURASI / 60)} menit). Bagian yang sudah
-            ditonton tercatat otomatis di riwayat pemantauan mingguan Anda.
+            Tonton sampai akhir (±{Math.round(VIDEO_DURASI / 60)} menit). Satu hari dihitung satu kali
+            menonton, dan tercatat otomatis di riwayat pemantauan mingguan Anda.
           </p>
           {berikut ? (
             <Button type="button" className="w-full" onClick={() => lompat(berikut.mulai, true)}>

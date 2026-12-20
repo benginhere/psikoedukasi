@@ -7,13 +7,12 @@ import { demoAktif } from "@/lib/demo";
 import * as demo from "@/lib/demo-admin";
 import {
   getPasien,
-  statusSesi,
   type Catatan,
   type Profil,
-  type SesiVideo,
+  type Tontonan,
 } from "@/lib/pasien";
-import { catatanMinggu, rentang } from "@/lib/pantau";
-import { hariIni, mingguKe, selisihHari, SESI } from "@/lib/program";
+import { catatanMinggu, rentang, tontonMinggu, totalTonton } from "@/lib/pantau";
+import { hariIni, mingguKe, selisihHari, targetMinggu } from "@/lib/program";
 
 /* Data dashboard admin (Figma bagian D). Admin membaca data semua responden lewat RLS
    ("baca milik sendiri atau admin"), jadi tidak perlu kunci rahasia di sini. */
@@ -21,7 +20,7 @@ import { hariIni, mingguKe, selisihHari, SESI } from "@/lib/program";
 /** Semua data mentah satu responden. Catatan diurutkan terbaru dulu. */
 export type DataResponden = {
   profil: Profil;
-  sesi: SesiVideo[];
+  tontonan: Tontonan[];
   /** `dibuat`: waktu catatan pertama kali disimpan (dipakai untuk aktivitas terakhir). */
   catatan: (Catatan & { dibuat?: string })[];
 };
@@ -58,7 +57,7 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
   if (demoAktif()) return demo.demoSemuaResponden();
 
   type Baris<T> = T & { user_id: string };
-  const [profil, sesi, catatan] = await Promise.all([
+  const [profil, tontonan, catatan] = await Promise.all([
     ambilSemua<Profil>((a, b) =>
       supabase
         .from("profiles")
@@ -67,12 +66,12 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
         .order("id")
         .range(a, b),
     ),
-    ambilSemua<Baris<SesiVideo>>((a, b) =>
+    ambilSemua<Baris<Tontonan>>((a, b) =>
       supabase
-        .from("sesi_video")
-        .select("user_id, sesi, posisi_detik, ditonton_detik, selesai, diperbarui")
+        .from("tontonan_video")
+        .select("user_id, tanggal, posisi_detik, ditonton_detik, selesai, diperbarui")
         .order("user_id")
-        .order("sesi")
+        .order("tanggal")
         .range(a, b),
     ),
     ambilSemua<Baris<Catatan & { dibuat: string }>>((a, b) =>
@@ -90,10 +89,10 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
     for (const r of rows) m.set(r.user_id, [...(m.get(r.user_id) ?? []), r]);
     return m;
   };
-  const [s, c] = [kelompok(sesi), kelompok(catatan)];
+  const [s, c] = [kelompok(tontonan), kelompok(catatan)];
   return profil.map((pr) => ({
     profil: pr,
-    sesi: s.get(pr.id) ?? [],
+    tontonan: s.get(pr.id) ?? [],
     catatan: c.get(pr.id) ?? [],
   }));
 });
@@ -108,18 +107,15 @@ export async function getResponden(kode: string) {
 
 /* ---------- Ringkasan per responden ---------- */
 
-/** Sesi wajib terakhir yang sudah terbuka pada minggu w. */
-export function sesiMinggu(w: number) {
-  return [...SESI].reverse().find((s) => s.minggu <= w && !s.opsional) ?? SESI[0];
-}
-
 export type Ringkasan = DataResponden & {
   minggu: number;
   /** Hari ke-berapa dalam minggu berjalan (0–6). */
   hariDalamMinggu: number;
-  sesiSelesai: number;
-  /** Sesi wajib yang sedang berlaku sudah ditonton. */
-  sesiTerbaruDitonton: boolean;
+  /** Total kali menonton selama program (maksimal 10). */
+  totalTonton: number;
+  /** Menonton di minggu berjalan, dan targetnya (3-2-2-3). */
+  tontonMinggu: number;
+  targetMinggu: number;
   catatanMinggu: number;
   cemasMinggu: number | null;
   /** Waktu aktivitas terakhir (menonton video atau mengisi catatan harian). */
@@ -134,7 +130,7 @@ const BATAS_TIDAK_AKTIF = 5; // hari tanpa aktivitas
 /** Semua waktu aktivitas responden (ISO): video dan catatan harian. */
 export function waktuAktivitas(d: DataResponden) {
   return [
-    ...d.sesi.map((s) => s.diperbarui),
+    ...d.tontonan.map((t) => t.diperbarui),
     ...d.catatan.map((c) => c.dibuat ?? `${c.tanggal}T12:00:00+07:00`),
   ];
 }
@@ -160,7 +156,8 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
   const hariTanpaAktivitas = aktivitasTerakhir
     ? selisihHari(hariIni(new Date(aktivitasTerakhir)), hari)
     : null;
-  const sesiBerlaku = sesiMinggu(minggu);
+  const kali = tontonMinggu(d.tontonan, mulai, minggu);
+  const target = targetMinggu(minggu);
 
   // Alasan "Perlu perhatian", urut dari yang paling penting.
   const perhatian: string[] = [];
@@ -176,13 +173,17 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
     perhatian.push(`Tidak ada aktivitas ${hariTanpaAktivitas} hari`);
   }
   if (hariDalamMinggu >= 3 && cm.length === 0) perhatian.push("Belum isi catatan harian minggu ini");
+  // Sisa hari minggu ini tidak cukup lagi untuk mengejar target menonton (maks. 1 kali per hari).
+  if (kali < target && 7 - hariDalamMinggu < target - kali)
+    perhatian.push(`Baru menonton ${kali} dari ${target} kali minggu ini`);
 
   return {
     ...d,
     minggu,
     hariDalamMinggu,
-    sesiSelesai: d.sesi.filter((s) => s.selesai).length,
-    sesiTerbaruDitonton: statusSesi(sesiBerlaku.no, mulai, hari, d.sesi) === "selesai",
+    totalTonton: totalTonton(d.tontonan, mulai),
+    tontonMinggu: kali,
+    targetMinggu: target,
     catatanMinggu: cm.length,
     cemasMinggu,
     aktivitasTerakhir,

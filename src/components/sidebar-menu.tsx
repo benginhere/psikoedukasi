@@ -11,7 +11,7 @@ export const MENU: MenuItem[] = [
   { href: "/modul", label: "Modul Saya", short: "Modul", icon: "play" },
   { href: "/pemantauan", label: "Pemantauan", short: "Pantau", icon: "bar-chart" },
   { href: "/catatan", label: "Catatan Harian", short: "Catatan", icon: "notebook" },
-  { href: "/jadwal", label: "Jadwal Sesi", short: "Jadwal", icon: "calendar" },
+  { href: "/jadwal", label: "Jadwal Menonton", short: "Jadwal", icon: "calendar" },
 ];
 
 function useAktif() {

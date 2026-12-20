@@ -4,48 +4,40 @@ import Memuat from "../loading";
 import Link from "next/link";
 import { Glyph } from "@/components/ui";
 import { Card, PageHeader, Tag } from "@/components/pasien-ui";
-import { getPasien, getSesiVideo, statusSesi, type SesiVideo } from "@/lib/pasien";
+import { getPasien, getTontonan } from "@/lib/pasien";
+import { kalenderTonton, statusTonton, tontonMinggu, type HariTonton } from "@/lib/pantau";
 import {
   MINGGU,
-  SESI,
   TONE,
+  TOTAL_TONTON,
   formatHariPendek,
+  formatHariTanggal,
   formatTanggal,
   formatTanggalPendek,
   selisihHari,
   tambahHari,
-  tanggalSesi,
+  targetMinggu,
   type Tone,
 } from "@/lib/program";
 
-/* 06 · Jadwal Sesi (Figma 12:393). */
+/* 06 · Jadwal Menonton (Figma 12:393: Jadwal Sesi). */
 
 const LAMA_PROGRAM = 28;
 
-const DESKRIPSI_SESI: Record<1 | 2 | 3, string> = {
-  1: "Tonton video psikoedukasi lengkap (4 modul, ±5 menit), lalu mulai terapkan modulnya.",
-  2: "Tonton ulang video psikoedukasi (4 modul, ±5 menit). Bisa ditonton kapan saja hari itu.",
-  3: "Tonton ulang video bila Anda merasa perlu. Sesi ini opsional.",
-};
-
-const ISI_MINGGU: { judul: string; poin: [string, string]; sesi?: 1 | 2 | 3 }[] = [
-  { judul: SESI[0].judul, poin: ["Video lengkap · 4 modul", "Mulai praktik di rumah"], sesi: 1 },
-  { judul: "Praktik di rumah & pemantauan", poin: ["Praktikkan isi 4 modul", "Catatan harian"] },
-  { judul: SESI[1].judul, poin: ["Tonton ulang video", "Ajak keluarga menonton"], sesi: 2 },
-  {
-    judul: SESI[2].judul,
-    poin: ["Tonton ulang video (opsional)", "Catatan harian & praktik di rumah"],
-    sesi: 3,
-  },
+const POIN_MINGGU: [string, string][] = [
+  ["Kenali isi 4 modul", "Mulai catatan harian"],
+  ["Tonton ulang & praktik di rumah", "Catatan harian"],
+  ["Ajak keluarga menonton bersama", "Catatan harian"],
+  ["Perkuat kebiasaan baik", "Catatan harian"],
 ];
 
-type StatusMinggu = "selesai" | "berjalan" | "akan-datang" | "opsional";
+type StatusMinggu = "selesai" | "berjalan" | "akan-datang" | "kurang";
 
 const STATUS_TAG: Record<StatusMinggu, { label: string; tone: Tone }> = {
   selesai: { label: "Selesai", tone: "teal" },
   berjalan: { label: "Berjalan", tone: "rose" },
-  "akan-datang": { label: "Akan datang", tone: "amber" },
-  opsional: { label: "Opsional", tone: "violet" },
+  "akan-datang": { label: "Akan datang", tone: "violet" },
+  kurang: { label: "Belum tercapai", tone: "amber" },
 };
 
 const fmtBulan = (opts: Intl.DateTimeFormatOptions) =>
@@ -65,7 +57,7 @@ function geserBulan(bulan: string, n: number) {
   return d.toISOString().slice(0, 7);
 }
 
-export const metadata: Metadata = { title: "Jadwal Sesi · Psikoedukasi" };
+export const metadata: Metadata = { title: "Jadwal Menonton · Psikoedukasi" };
 
 /* Isi halaman dimuat di dalam Suspense agar kerangka tampil seketika saat berpindah halaman. */
 export default function JadwalPage(props: Parameters<typeof JadwalPageIsi>[0]) {
@@ -81,9 +73,9 @@ async function JadwalPageIsi({
 }: {
   searchParams: Promise<{ bulan?: string | string[] }>;
 }) {
-  const [{ profil, hari }, progres, { bulan: bulanParam }] = await Promise.all([
+  const [{ profil, hari, minggu }, tontonan, { bulan: bulanParam }] = await Promise.all([
     getPasien(),
-    getSesiVideo(),
+    getTontonan(),
     searchParams,
   ]);
   const mulai = profil.mulai_program;
@@ -92,46 +84,22 @@ async function JadwalPageIsi({
       ? bulanParam
       : hari.slice(0, 7);
 
-  const sesi = SESI.map((s) => ({
-    ...s,
-    tanggal: tanggalSesi(mulai, s.no),
-    status: statusSesi(s.no, mulai, hari, progres),
-  }));
-  const berikutnya = sesi.find((s) => s.status !== "selesai");
+  const tonton = statusTonton(tontonan, mulai, hari, minggu);
+  const kalender = kalenderTonton(tontonan, mulai, hari);
 
   return (
     <>
       <PageHeader
-        overline="Jadwal Sesi"
+        overline="Jadwal Menonton"
         title="Jadwal Program 4 Minggu"
-        subtitle="Intervensi diberikan 2–3 kali selama 4 minggu, dengan pemantauan mandiri setiap minggunya."
+        subtitle={`Satu video berisi 4 modul ditonton 2–3 kali setiap minggu: 3, 2, 2, lalu 3 kali (total ${TOTAL_TONTON} kali).`}
       />
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          {berikutnya ? (
-            <SesiBerikutnya
-              no={berikutnya.no}
-              judul={berikutnya.judul}
-              tanggal={berikutnya.tanggal}
-              hari={hari}
-            />
-          ) : (
-            <section className="flex items-center gap-4 rounded-[24px] border-[1.5px] border-teal-100 bg-card p-5 sm:gap-6 sm:p-7">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-teal-600 text-on-brand">
-                <Glyph name="check-circle" size={28} />
-              </span>
-              <div className="flex flex-col gap-1">
-                <p className="t-overline text-teal-600">Semua sesi selesai</p>
-                <p className="t-h3">Terima kasih sudah mengikuti semua sesi video</p>
-                <p className="t-body text-ink-muted">
-                  Tetap lanjutkan praktik di rumah dan catatan harian Anda.
-                </p>
-              </div>
-            </section>
-          )}
+          <KartuBerikutnya tonton={tonton} hari={hari} />
 
-          <Linimasa mulai={mulai} hari={hari} progres={progres} />
+          <Linimasa mulai={mulai} hari={hari} tontonan={tontonan} />
         </div>
 
         <div className="flex flex-col gap-5 xl:w-[380px] xl:shrink-0">
@@ -140,18 +108,12 @@ async function JadwalPageIsi({
             bulanIni={hari.slice(0, 7)}
             hari={hari}
             mulai={mulai}
-            sesi={sesi.map((s) => ({
-              no: s.no,
-              tanggal: s.tanggal,
-              selesai: s.status === "selesai",
-              opsional: s.opsional,
-              berikutnya: s.no === berikutnya?.no,
-            }))}
+            tonton={kalender}
           />
 
           <aside className="flex flex-col gap-2 rounded-[22px] bg-violet-100 p-5">
             <Glyph name="users" size={22} className="text-violet-600" />
-            <p className="t-h4">Ajak keluarga di Sesi 2</p>
+            <p className="t-h4">Ajak keluarga menonton bersama</p>
             <p className="t-caption text-ink-muted">
               Bagian Modul 4 dalam video membahas komunikasi dengan keluarga. Menonton bersama
               caregiver membantu menyamakan pemahaman tentang proses pengobatan.
@@ -163,20 +125,35 @@ async function JadwalPageIsi({
   );
 }
 
-function SesiBerikutnya({
-  no,
-  judul,
-  tanggal,
+function KartuBerikutnya({
+  tonton,
   hari,
 }: {
-  no: 1 | 2 | 3;
-  judul: string;
-  tanggal: string;
+  tonton: ReturnType<typeof statusTonton>;
   hari: string;
 }) {
+  if (tonton.selesaiProgram || (!tonton.berikutnya && !tonton.tontonHariIni)) {
+    return (
+      <section className="flex items-center gap-4 rounded-[24px] border-[1.5px] border-teal-100 bg-card p-5 sm:gap-6 sm:p-7">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-teal-600 text-on-brand">
+          <Glyph name="check-circle" size={28} />
+        </span>
+        <div className="flex flex-col gap-1">
+          <p className="t-overline text-teal-600">
+            {tonton.selesaiProgram ? "Program selesai" : "Target minggu ini tercapai"}
+          </p>
+          <p className="t-h3">Terima kasih sudah rutin menonton video</p>
+          <p className="t-body text-ink-muted">
+            Tetap lanjutkan praktik di rumah dan catatan harian Anda.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const tanggal = tonton.tontonHariIni ? hari : (tonton.berikutnya ?? hari);
   const sisa = selisihHari(hari, tanggal);
-  const kapan =
-    sisa > 1 ? `${sisa} hari lagi` : sisa === 1 ? "besok" : sisa === 0 ? "hari ini" : "sudah dapat ditonton";
+  const kapan = sisa > 1 ? `${sisa} hari lagi` : sisa === 1 ? "besok" : "hari ini";
   const bulanPendek = fmtBulan({ month: "short" }).format(new Date(tanggal + "T00:00:00Z"));
 
   return (
@@ -190,9 +167,12 @@ function SesiBerikutnya({
         <span className="t-label-sm">{bulanPendek}</span>
       </time>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="t-overline text-rose-600">Sesi berikutnya · {kapan}</p>
-        <h2 className="t-h3">{judul}</h2>
-        <p className="t-body text-ink-muted">{DESKRIPSI_SESI[no]}</p>
+        <p className="t-overline text-rose-600">Jadwal menonton berikutnya · {kapan}</p>
+        <h2 className="t-h3">{sisa === 0 ? "Tonton video hari ini" : formatHariTanggal(tanggal)}</h2>
+        <p className="t-body text-ink-muted">
+          Minggu ini {tonton.kali} dari {tonton.target} kali. Tonton video lengkap (4 modul, ±5 menit)
+          kapan saja di hari itu. Satu hari dihitung satu kali menonton.
+        </p>
       </div>
     </section>
   );
@@ -201,11 +181,11 @@ function SesiBerikutnya({
 function Linimasa({
   mulai,
   hari,
-  progres,
+  tontonan,
 }: {
   mulai: string;
   hari: string;
-  progres: SesiVideo[];
+  tontonan: Awaited<ReturnType<typeof getTontonan>>;
 }) {
   const hariKe = selisihHari(mulai, hari);
   // Minggu yang sedang berjalan (0 bila program belum mulai, 5 bila sudah lewat).
@@ -222,19 +202,21 @@ function Linimasa({
 
       <ol>
         {MINGGU.map((m, i) => {
-          const isi = ISI_MINGGU[i];
           const dari = tambahHari(mulai, i * 7);
-          const sesiSelesai = isi.sesi
-            ? progres.some((p) => p.sesi === isi.sesi && p.selesai)
-            : false;
+          const target = targetMinggu(m.no);
+          const kali = tontonMinggu(tontonan, mulai, m.no);
           const status: StatusMinggu =
-            m.no < sekarang || sesiSelesai
+            kali >= target
               ? "selesai"
               : m.no === sekarang
                 ? "berjalan"
-                : m.no === 4
-                  ? "opsional"
+                : m.no < sekarang
+                  ? "kurang"
                   : "akan-datang";
+          const poin = [
+            m.no <= sekarang ? `Ditonton ${kali} dari ${target} kali` : `Tonton video ${target} kali`,
+            ...POIN_MINGGU[i],
+          ];
           const terakhir = i === MINGGU.length - 1;
           const tag = STATUS_TAG[status];
 
@@ -267,11 +249,11 @@ function Linimasa({
                   </span>
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="t-h4">{isi.judul}</h3>
+                  <h3 className="t-h4">{m.judul}</h3>
                   <Tag tone={tag.tone}>{tag.label}</Tag>
                 </div>
                 <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                  {isi.poin.map((p) => (
+                  {poin.map((p) => (
                     <li key={p} className="t-body flex items-center gap-1.5 text-ink-muted">
                       <span className={`size-1.5 shrink-0 rounded-full ${TONE[m.tone].solid}`} />
                       {p}
@@ -294,13 +276,13 @@ function Kalender({
   bulanIni,
   hari,
   mulai,
-  sesi,
+  tonton,
 }: {
   bulan: string;
   bulanIni: string;
   hari: string;
   mulai: string;
-  sesi: { no: number; tanggal: string; selesai: boolean; opsional: boolean; berikutnya: boolean }[];
+  tonton: HariTonton[];
 }) {
   const pertama = `${bulan}-01`;
   const jumlahHari = selisihHari(pertama, `${geserBulan(bulan, 1)}-01`);
@@ -344,7 +326,7 @@ function Kalender({
         ))}
         {sel.map((t, i) => {
           if (!t) return <span key={`k${i}`} className="size-9 sm:size-10" />;
-          const s = sesi.find((x) => x.tanggal === t);
+          const s = tonton.find((x) => x.tanggal === t);
           const keProgram = selisihHari(mulai, t);
           const dalamProgram = keProgram >= 0 && keProgram < LAMA_PROGRAM;
           const hariIniKah = t === hari;
@@ -353,9 +335,14 @@ function Kalender({
           let ket = "";
           if (s) {
             gaya = `t-label-sm text-on-brand ${
-              s.selesai ? "bg-teal-600" : s.berikutnya || !s.opsional ? "bg-rose-600" : "bg-amber-600"
+              s.status === "ditonton" ? "bg-teal-600" : s.status === "rencana" ? "bg-rose-600" : "bg-amber-600"
             }`;
-            ket = `Sesi ${s.no}${s.selesai ? " (selesai)" : s.opsional ? " (opsional)" : ""}`;
+            ket =
+              s.status === "ditonton"
+                ? "Sudah menonton video"
+                : s.status === "rencana"
+                  ? "Jadwal menonton video"
+                  : "Jadwal menonton terlewat";
             if (hariIniKah) gaya += " ring-2 ring-rose-600 ring-offset-2";
           } else if (hariIniKah) {
             gaya = `t-label-sm border-2 border-rose-600 text-rose-700 ${dalamProgram ? "bg-rose-50" : ""}`;
@@ -383,9 +370,9 @@ function Kalender({
 
       <ul className="flex flex-col gap-2 pt-2">
         {[
-          { warna: "bg-teal-600", label: "Sesi selesai" },
-          { warna: "bg-rose-600", label: "Sesi berikutnya" },
-          { warna: "bg-amber-600", label: "Sesi opsional" },
+          { warna: "bg-teal-600", label: "Sudah menonton" },
+          { warna: "bg-rose-600", label: "Jadwal menonton" },
+          { warna: "bg-amber-600", label: "Terlewat · bisa ditonton hari lain" },
           { warna: "bg-rose-50", label: "Hari pemantauan mandiri" },
           { warna: "border-2 border-rose-600", label: "Hari ini" },
         ].map((l) => (

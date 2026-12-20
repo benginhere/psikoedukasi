@@ -4,8 +4,9 @@ import Memuat from "../loading";
 import { keluar } from "@/app/(auth)/actions";
 import { Card, PageHeader } from "@/components/pasien-ui";
 import { Glyph, type GlyphName } from "@/components/ui";
-import { getPasien, getSesiVideo } from "@/lib/pasien";
-import { formatTanggal } from "@/lib/program";
+import { getPasien, getTontonan } from "@/lib/pasien";
+import { totalTonton } from "@/lib/pantau";
+import { formatTanggal, TOTAL_TONTON } from "@/lib/program";
 import { AkunForm } from "./akun-form";
 
 /* 07 · Akun Saya (Figma 52:597). */
@@ -21,13 +22,13 @@ export default function AkunPage() {
 }
 
 async function AkunPageIsi() {
-  const [{ profil, minggu }, progres] = await Promise.all([getPasien(), getSesiVideo()]);
-  const sesiSelesai = progres.filter((p) => p.selesai).length;
+  const [{ profil, minggu }, tontonan] = await Promise.all([getPasien(), getTontonan()]);
+  const total = totalTonton(tontonan, profil.mulai_program);
 
   const rincian: { icon: GlyphName; label: string; nilai: string }[] = [
     { icon: "calendar", label: "Mulai program", nilai: formatTanggal(profil.mulai_program) },
     { icon: "check-circle", label: "Minggu program", nilai: `Minggu ${minggu} dari 4` },
-    { icon: "play", label: "Sesi video", nilai: `${sesiSelesai} dari 3 selesai` },
+    { icon: "play", label: "Menonton video", nilai: `${total} dari ${TOTAL_TONTON} kali` },
   ];
 
   return (

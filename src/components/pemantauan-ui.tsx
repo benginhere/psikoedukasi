@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Card, IconWrap, Tag } from "@/components/pasien-ui";
 import { Glyph, type GlyphName } from "@/components/ui";
-import { statusSesi, type Catatan, type SesiVideo } from "@/lib/pasien";
-import { catatanMinggu, MINGGU_KE } from "@/lib/pantau";
-import { formatDesimal, SESI, type Tone } from "@/lib/program";
+import type { Catatan, Tontonan } from "@/lib/pasien";
+import { catatanMinggu, MINGGU_KE, tontonMinggu } from "@/lib/pantau";
+import { formatDesimal, targetMinggu, type Tone } from "@/lib/program";
 
 /* Kartu-kartu pemantauan (Figma 6:93), dipakai halaman Pemantauan pasien dan Detail Responden admin. */
 
@@ -88,30 +88,25 @@ export function TagSel({ sel }: { sel: Sel }) {
 export function RiwayatMingguan({
   minggu,
   mulai,
-  hari,
-  sesiVideo,
+  tontonan,
   catatan,
 }: {
   minggu: number;
   mulai: string;
-  hari: string;
-  sesiVideo: SesiVideo[];
+  tontonan: Tontonan[];
   catatan: Catatan[];
 }) {
   const baris: { icon: GlyphName; tone: Tone; judul: string; sub: string; sel: (w: number) => Sel }[] = [
     {
       icon: "play",
       tone: "rose",
-      judul: "Sesi video",
-      sub: "Tonton video 4 modul",
+      judul: "Menonton video",
+      sub: "Target 3 · 2 · 2 · 3 kali",
       sel: (w) => {
-        const sesi = SESI.find((s) => s.minggu === w);
-        if (!sesi) return null;
-        const status = statusSesi(sesi.no, mulai, hari, sesiVideo);
-        if (status === "selesai") return { teks: "Ditonton", tone: "teal" };
-        if (w > minggu) return { teks: sesi.opsional ? "Opsional" : `Sesi ${sesi.no}`, tone: "netral" };
-        if (sesi.opsional) return { teks: "Opsional", tone: "netral" };
-        return { teks: "Belum", tone: "amber" };
+        const target = targetMinggu(w);
+        if (w > minggu) return { teks: `${target}×`, tone: "netral" };
+        const n = tontonMinggu(tontonan, mulai, w);
+        return { teks: `${n}/${target}`, tone: n >= target ? "teal" : "amber" };
       },
     },
     {

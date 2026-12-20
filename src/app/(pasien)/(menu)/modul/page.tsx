@@ -4,16 +4,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, IconWrap, PageHeader, Progress, Tag } from "@/components/pasien-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
-import { getPasien, getSesiVideo, statusSesi } from "@/lib/pasien";
+import { getPasien, getTontonan } from "@/lib/pasien";
+import { rentang, statusTonton, tontonMinggu, totalTonton } from "@/lib/pantau";
 import {
   formatDetik,
-  formatTanggal,
+  formatTanggalPendek,
+  MINGGU,
   MODUL,
-  selisihHari,
-  SESI,
-  tanggalSesi,
   TONE,
+  TOTAL_TONTON,
   VIDEO_DURASI,
+  targetMinggu,
   type Tone,
 } from "@/lib/program";
 
@@ -30,27 +31,24 @@ export default function ModulPage() {
 }
 
 async function ModulPageIsi() {
-  const [{ profil, hari }, sesiVideo] = await Promise.all([getPasien(), getSesiVideo()]);
+  const [{ profil, hari, minggu }, tontonan] = await Promise.all([getPasien(), getTontonan()]);
   const mulai = profil.mulai_program;
-
-  const status = SESI.map((s) => statusSesi(s.no, mulai, hari, sesiVideo));
-  const jumlahSelesai = status.filter((s) => s === "selesai").length;
-  // Posisi terakhir dari sesi yang belum selesai dan sedang terbuka (untuk "Lanjut dari …").
-  const sesiAktif = SESI.find((_, i) => status[i] === "terbuka");
-  const posisi = sesiAktif
-    ? (sesiVideo.find((p) => p.sesi === sesiAktif.no)?.posisi_detik ?? 0)
-    : 0;
-  const sudahPernah = sesiVideo.some((p) => p.ditonton_detik > 0);
+  const total = totalTonton(tontonan, mulai);
+  const tonton = statusTonton(tontonan, mulai, hari, minggu);
+  // "Lanjut dari …": posisi tontonan hari ini yang belum selesai.
+  const hariIni = tontonan.find((t) => t.tanggal === hari);
+  const posisi = hariIni && !hariIni.selesai ? hariIni.posisi_detik : 0;
+  const sudahPernah = tontonan.some((t) => t.ditonton_detik > 0);
 
   return (
     <>
       <PageHeader
         overline="Modul Saya"
         title="Satu video, empat modul"
-        subtitle="Durasi total 5 menit · ditonton 2–3 kali selama 4 minggu"
+        subtitle="Durasi total 5 menit · ditonton 2–3 kali setiap minggu selama 4 minggu"
         actions={
           <Tag tone="teal">
-            Sesi {jumlahSelesai} dari 3 selesai
+            Ditonton {total} dari {TOTAL_TONTON} kali
           </Tag>
         }
       />
@@ -58,7 +56,7 @@ async function ModulPageIsi() {
       {/* Kartu video */}
       <Card className="flex flex-col items-stretch gap-8 rounded-[28px] p-5 sm:p-6 lg:flex-row lg:items-center lg:pr-8">
         <Link
-          href={sesiAktif ? `/video?sesi=${sesiAktif.no}` : "/video"}
+          href="/video"
           aria-label="Putar video psikoedukasi"
           className="relative aspect-[440/248] w-full shrink-0 overflow-hidden rounded-[20px] bg-rose-100 lg:w-[440px]"
         >
@@ -106,11 +104,11 @@ async function ModulPageIsi() {
             ))}
           </div>
           <div className="flex flex-wrap gap-3 pt-2">
-            <ButtonLink href={sesiAktif ? `/video?sesi=${sesiAktif.no}&t=0` : "/video?t=0"}>
+            <ButtonLink href="/video?t=0">
               {sudahPernah ? "Tonton Ulang" : "Tonton Video"}
             </ButtonLink>
-            {posisi > 0 && sesiAktif && (
-              <ButtonLink href={`/video?sesi=${sesiAktif.no}&t=${posisi}`} variant="secondary">
+            {posisi > 0 && (
+              <ButtonLink href={`/video?t=${posisi}`} variant="secondary">
                 Lanjut dari {formatDetik(posisi)}
               </ButtonLink>
             )}
@@ -139,7 +137,7 @@ async function ModulPageIsi() {
                   <IconWrap tone={m.tone}>
                     <Glyph name={m.icon} size={22} />
                   </IconWrap>
-                  {jumlahSelesai > 0 && (
+                  {total > 0 && (
                     <Glyph name="check-circle" size={20} className="text-teal-600" />
                   )}
                 </div>
@@ -168,42 +166,42 @@ async function ModulPageIsi() {
         </div>
       </section>
 
-      {/* Sesi menonton */}
+      {/* Target menonton per minggu */}
       <section className="flex flex-col gap-3.5">
-        <h2 className="t-overline text-ink-muted">Sesi menonton · video yang sama ditonton 2–3 kali</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {SESI.map((s, i) => {
-            const st = status[i];
-            const tgl = tanggalSesi(mulai, s.no);
-            const progres = sesiVideo.find((p) => p.sesi === s.no);
-            let tone: Tone = "amber";
+        <h2 className="t-overline text-ink-muted">
+          Target menonton · video yang sama ditonton 3, 2, 2, lalu 3 kali
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {MINGGU.map((m) => {
+            const target = targetMinggu(m.no);
+            const kali = tontonMinggu(tontonan, mulai, m.no);
+            const { awal, akhir } = rentang(mulai, m.no);
+            let tone: Tone = "violet";
             let icon: GlyphName = "calendar";
             let label = "Akan datang";
-            let ket = `Terbuka ${selisihHari(hari, tgl)} hari lagi`;
-            let nilai = 0;
-            if (st === "selesai") {
+            let ket = `Tonton ${target} kali minggu ini`;
+            if (kali >= target) {
               tone = "teal";
               icon = "check-circle";
-              label = "Selesai";
-              ket = `Ditonton penuh · ${Math.max(1, Math.round((progres?.ditonton_detik ?? 0) / 60))} menit`;
-              nilai = 1;
-            } else if (st === "terbuka") {
+              label = "Tercapai";
+              ket = `Ditonton ${kali} kali`;
+            } else if (m.no === minggu) {
               tone = "rose";
               icon = "play";
-              label = "Bisa ditonton";
-              nilai = (progres?.ditonton_detik ?? 0) / VIDEO_DURASI;
-              ket = progres?.ditonton_detik
-                ? `Sudah ditonton ${Math.round(nilai * 100)}%`
-                : "Silakan mulai menonton";
-            } else if (s.opsional) {
-              tone = "violet";
-              label = "Opsional";
-              ket = "Tonton ulang bila diperlukan";
+              label = "Berjalan";
+              ket = tonton.hariIniDitonton
+                ? `${kali} dari ${target} kali · hari ini sudah tercatat`
+                : `${kali} dari ${target} kali · ${target - kali} kali lagi`;
+            } else if (m.no < minggu) {
+              tone = "amber";
+              icon = "clock";
+              label = "Belum tercapai";
+              ket = `Ditonton ${kali} dari ${target} kali`;
             }
             const t = TONE[tone];
             return (
               <article
-                key={s.no}
+                key={m.no}
                 className="flex flex-col gap-3 rounded-[24px] border border-line bg-card p-[22px]"
               >
                 <div className="flex items-center justify-between gap-3">
@@ -212,15 +210,20 @@ async function ModulPageIsi() {
                       <Glyph name={icon} size={20} />
                     </IconWrap>
                     <div className="flex flex-col">
-                      <h3 className="t-h4">
-                        Sesi {s.no} · Minggu {s.minggu}
-                      </h3>
-                      <p className="t-caption text-ink-muted">{formatTanggal(tgl)}</p>
+                      <h3 className="t-h4">Minggu {m.no}</h3>
+                      <p className="t-caption text-ink-muted">
+                        {formatTanggalPendek(awal)} – {formatTanggalPendek(akhir)}
+                      </p>
                     </div>
                   </div>
                   <Tag tone={tone}>{label}</Tag>
                 </div>
-                <Progress value={nilai} tone={tone} track={t.soft} label={`Sesi ${s.no}`} />
+                <Progress
+                  value={Math.min(1, kali / target)}
+                  tone={tone}
+                  track={t.soft}
+                  label={`Minggu ${m.no}: ${kali} dari ${target} kali`}
+                />
                 <p className="t-caption text-ink-muted">{ket}</p>
               </article>
             );

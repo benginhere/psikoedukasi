@@ -1,6 +1,6 @@
 import "server-only";
 import { hariIni, tambahHari } from "@/lib/program";
-import type { Catatan, Profil, SesiVideo } from "@/lib/pasien";
+import type { Catatan, Profil, Tontonan } from "@/lib/pasien";
 
 /*
  * Data contoh untuk melihat tampilan area pasien TANPA Supabase.
@@ -26,10 +26,15 @@ export function demoProfil(): Profil {
   };
 }
 
-export function demoSesiVideo(): SesiVideo[] {
-  return [
-    { sesi: 1, posisi_detik: 300, ditonton_detik: 300, selesai: true, diperbarui: new Date().toISOString() },
-  ];
+/** Minggu 1: 3 kali (hari ke-0, 2, 5). Minggu 2 berjalan: 1 kali (hari ke-7). */
+export function demoTontonan(): Tontonan[] {
+  return [0, 2, 5, 7].map((h) => ({
+    tanggal: tambahHari(mulai(), h),
+    posisi_detik: 300,
+    ditonton_detik: 300,
+    selesai: true,
+    diperbarui: new Date(`${tambahHari(mulai(), h)}T19:20:00+07:00`).toISOString(),
+  }));
 }
 
 export function demoCatatan(): Catatan[] {

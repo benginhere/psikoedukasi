@@ -45,7 +45,7 @@ export function TabelResponden({
   const kolom = [
     "Responden",
     "Minggu",
-    "Sesi video",
+    lengkap ? "Video" : "Video minggu ini",
     "Catatan",
     "Cemas",
     lengkap ? "Aktivitas" : "Aktivitas terakhir",
@@ -105,17 +105,9 @@ export function TabelResponden({
                 </th>
                 <td className="t-body px-3 py-4 whitespace-nowrap text-ink-muted">Minggu {r.minggu}</td>
                 <td className="px-3 py-4">
-                  {lengkap ? (
-                    r.sesiSelesai > 0 ? (
-                      <Tag tone="teal">{r.sesiSelesai}/3 sesi</Tag>
-                    ) : (
-                      <Tag tone="amber">Belum</Tag>
-                    )
-                  ) : r.sesiTerbaruDitonton ? (
-                    <Tag tone="teal">Ditonton</Tag>
-                  ) : (
-                    <Tag tone="amber">Belum</Tag>
-                  )}
+                  <Tag tone={r.tontonMinggu >= r.targetMinggu ? "teal" : "amber"}>
+                    {r.tontonMinggu}/{r.targetMinggu} kali
+                  </Tag>
                 </td>
                 <td className={`t-label-sm px-3 py-4 ${r.catatanMinggu === 0 ? "text-rose-600" : ""}`}>
                   {r.catatanMinggu}/7

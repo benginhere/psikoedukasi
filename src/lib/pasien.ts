@@ -17,8 +17,9 @@ export type Profil = {
   mulai_program: string;
 };
 
-export type SesiVideo = {
-  sesi: 1 | 2 | 3;
+/** Satu hari menonton video. `selesai` = >= 90% video diputar hari itu. */
+export type Tontonan = {
+  tanggal: string;
   posisi_detik: number;
   ditonton_detik: number;
   selesai: boolean;
@@ -59,15 +60,16 @@ export const getPasien = cache(async () => {
   return { supabase, profil, hari, minggu: mingguKe(profil.mulai_program, hari) };
 });
 
-export const getSesiVideo = cache(async () => {
-  if (demo.demoAktif()) return connection().then(() => demo.demoSesiVideo());
+/** Riwayat menonton video per hari, terlama dulu. */
+export const getTontonan = cache(async () => {
+  if (demo.demoAktif()) return connection().then(() => demo.demoTontonan());
   const { supabase, profil } = await getPasien();
   const { data } = await supabase
-    .from("sesi_video")
-    .select("sesi, posisi_detik, ditonton_detik, selesai, diperbarui")
+    .from("tontonan_video")
+    .select("tanggal, posisi_detik, ditonton_detik, selesai, diperbarui")
     .eq("user_id", profil.id)
-    .order("sesi");
-  return (data ?? []) as SesiVideo[];
+    .order("tanggal");
+  return (data ?? []) as Tontonan[];
 });
 
 /** Catatan harian, terbaru dulu. */
@@ -82,18 +84,6 @@ export const getCatatan = cache(async (hariTerakhir = 60) => {
     .order("tanggal", { ascending: false });
   return (data ?? []) as Catatan[];
 });
-
-/** Status sesi video: selesai, berjalan (sudah terbuka), atau akan datang. */
-export function statusSesi(
-  sesi: 1 | 2 | 3,
-  mulai: string,
-  hari: string,
-  progres: SesiVideo[],
-): "selesai" | "terbuka" | "akan-datang" {
-  if (progres.find((p) => p.sesi === sesi)?.selesai) return "selesai";
-  const buka = tambahHari(mulai, [0, 14, 21][sesi - 1]);
-  return hari >= buka ? "terbuka" : "akan-datang";
-}
 
 /** Persentase perjalanan program: minggu ke-2 dari 4 = 50%. */
 export function progresProgram(mulai: string, hari: string) {

@@ -26,10 +26,13 @@ otomatis mati di Vercel (hanya aktif saat `npm run dev`). Hapus baris itu setela
 2. Buka **SQL Editor**, lalu jalankan berurutan (tempel isinya, klik **Run**):
    - `supabase/migrations/0001_profiles.sql`
    - `supabase/migrations/0002_area_pasien.sql`
+   - `supabase/migrations/0006_tontonan_video.sql`
    - `supabase/migrations/0004_hapus_log_aktivitas.sql` (hanya untuk proyek yang dulu sudah
      menjalankan `0003_admin.sql`; menghapus tabel log akses lama)
    - `supabase/migrations/0005_hapus_penerapan_modul.sql` (hanya untuk proyek lama; menghapus
      tabel tugas modul)
+   - `supabase/migrations/0007_hapus_sesi_video.sql` (hanya untuk proyek lama, setelah 0006;
+     menghapus tabel sesi lama)
 3. Salin `.env.example` menjadi `.env.local`, lalu isi:
    - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari **Project Settings → API Keys**
    - `SUPABASE_SECRET_KEY` dari tempat yang sama (kunci rahasia, jangan dibagikan)
@@ -84,11 +87,11 @@ seseorang bisa masuk ke akunnya, jadi kode pasien sebaiknya tidak mudah ditebak.
 | `src/app/(pasien)/video` | 04 · Pemutar Video (simpan progres tiap 15 detik) |
 | `src/app/(pasien)/(menu)/pemantauan` | 05 · Pemantauan |
 | `src/app/(pasien)/(menu)/catatan` | 06 · Catatan Harian |
-| `src/app/(pasien)/(menu)/jadwal` | 07 · Jadwal Sesi |
+| `src/app/(pasien)/(menu)/jadwal` | 07 · Jadwal Menonton |
 | `src/app/(pasien)/(menu)/akun` | Akun Saya |
 | `src/app/admin` | 08 · Admin: Ringkasan, Data Responden, Detail Responden, Akun |
 | `src/lib/admin.ts` | Data semua responden dan aturan "Perlu perhatian" |
-| `src/lib/program.ts` | Isi modul, jadwal sesi, dan perhitungan tanggal (WIB) |
+| `src/lib/program.ts` | Isi modul, target menonton 3-2-2-3 kali, dan perhitungan tanggal (WIB) |
 | `src/lib/pasien.ts` | Pengambilan data pasien dari Supabase |
 | `src/components` | Tombol, kartu modul, kolom formulir, logo |
 | `src/app/globals.css` | Token warna dan gaya teks dari Figma |

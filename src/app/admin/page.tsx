@@ -6,9 +6,9 @@ import { TabelResponden } from "@/components/admin-ui";
 import { Card, IconWrap, PageHeader, Progress, Tag } from "@/components/pasien-ui";
 import { JudulKartu, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
-import { aktifAntara, getRingkasan, sesiMinggu } from "@/lib/admin";
-import { catatanMinggu, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
-import { formatDesimal, TONE, type Tone } from "@/lib/program";
+import { aktifAntara, getRingkasan } from "@/lib/admin";
+import { catatanMinggu, MINGGU_KE, rataCemas, rentang, tontonMinggu } from "@/lib/pantau";
+import { formatDesimal, targetMinggu, TONE, type Tone } from "@/lib/program";
 
 /* 08 · Admin · Ringkasan (Figma 39:426). */
 export const metadata: Metadata = { title: "Ringkasan · Admin Psikoedukasi" };
@@ -41,8 +41,9 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
     const { awal, akhir } = rentang(r.profil.mulai_program, w);
     return aktifAntara(r, awal, akhir);
   }).length;
-  const sesi = sesiMinggu(w);
-  const sesiDitonton = kohort.filter((r) => r.sesi.some((s) => s.sesi === sesi.no && s.selesai)).length;
+  // Responden yang mencapai target menonton minggu w (3-2-2-3 kali).
+  const target = targetMinggu(w);
+  const tercapai = kohort.filter((r) => tontonMinggu(r.tontonan, r.profil.mulai_program, w) >= target).length;
   const cemasPer = (minggu: number) =>
     rata(
       kohort
@@ -57,9 +58,9 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
     {
       icon: "play",
       tone: "rose",
-      label: `Menonton video (Sesi ${sesi.no})`,
-      nilai: pct(sesiDitonton),
-      teks: `${sesiDitonton}/${n}`,
+      label: `Menonton video ${target} kali`,
+      nilai: pct(tercapai),
+      teks: `${tercapai}/${n}`,
     },
   ];
   const rataCatatan = rata(kohort.map((r) => catatanMinggu(r.catatan, r.profil.mulai_program, w).length));
@@ -114,8 +115,8 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
             <Stat icon="activity" tone="rose" label={`Aktif minggu ke-${w}`} nilai={`${aktif} / ${n}`}>
               <p className="t-caption text-ink-muted">Menonton video atau mengisi catatan</p>
             </Stat>
-            <Stat icon="play" tone="teal" label={`Sesi ${sesi.no} ditonton`} nilai={`${sesiDitonton} / ${n}`}>
-              <p className="t-caption text-ink-muted">Video lengkap 4 modul</p>
+            <Stat icon="play" tone="teal" label={`Target menonton minggu ke-${w}`} nilai={`${tercapai} / ${n}`}>
+              <p className="t-caption text-ink-muted">Menonton video lengkap {target} kali</p>
             </Stat>
             <Stat
               icon="heart-pulse"

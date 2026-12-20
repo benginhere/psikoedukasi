@@ -35,17 +35,6 @@ create trigger lindungi_kolom_profil
   before update on public.profiles
   for each row execute function public.lindungi_kolom_profil();
 
--- Progres menonton video per sesi (Sesi 1 = minggu 1, Sesi 2 = minggu 3, Sesi 3 = minggu 4).
-create table if not exists public.sesi_video (
-  user_id         uuid not null references public.profiles (id) on delete cascade,
-  sesi            smallint not null check (sesi between 1 and 3),
-  posisi_detik    integer not null default 0 check (posisi_detik >= 0),
-  ditonton_detik  integer not null default 0 check (ditonton_detik >= 0),
-  selesai         boolean not null default false,
-  diperbarui      timestamptz not null default now(),
-  primary key (user_id, sesi)
-);
-
 -- Catatan keluhan harian (satu per hari, bisa diperbarui di hari yang sama).
 create table if not exists public.catatan_harian (
   id          bigint generated always as identity primary key,
@@ -63,7 +52,7 @@ create table if not exists public.catatan_harian (
 do $$
 declare t text;
 begin
-  foreach t in array array['sesi_video', 'catatan_harian'] loop
+  foreach t in array array['catatan_harian'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "baca milik sendiri atau admin" on public.%I', t);
     execute format(
@@ -81,5 +70,5 @@ begin
 end $$;
 
 -- Hak akses Data API (lihat catatan di 0001). Pengguna tanpa login tidak diberi akses.
-grant select, insert, update on public.sesi_video, public.catatan_harian to authenticated;
-grant all on public.sesi_video, public.catatan_harian to service_role;
+grant select, insert, update on public.catatan_harian to authenticated;
+grant all on public.catatan_harian to service_role;

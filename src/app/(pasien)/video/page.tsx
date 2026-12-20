@@ -3,14 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ProfilLink } from "@/components/sidebar-menu";
 import { ButtonLink, Glyph, Icon } from "@/components/ui";
-import { Card } from "@/components/pasien-ui";
-import { getPasien, getSesiVideo, statusSesi } from "@/lib/pasien";
-import {
-  VIDEO_DURASI,
-  formatHariTanggal,
-  panggilan,
-  tanggalSesi,
-} from "@/lib/program";
+import { getPasien, getTontonan } from "@/lib/pasien";
+import { statusTonton } from "@/lib/pantau";
+import { VIDEO_DURASI, panggilan } from "@/lib/program";
 import { PemutarVideo } from "./pemutar";
 
 export const metadata: Metadata = { title: "Video Psikoedukasi · Psikoedukasi" };
@@ -35,9 +30,7 @@ export default function VideoPage({ searchParams }: { searchParams: Params }) {
           <span className="text-ink-muted" aria-hidden>
             /
           </span>
-          <Suspense fallback={<span>Video Psikoedukasi</span>}>
-            <JudulSesi searchParams={searchParams} />
-          </Suspense>
+          <span className="text-ink">Video Psikoedukasi</span>
         </nav>
         <span className="hidden sm:block">
           <ButtonLink href="/beranda" variant="ghost">
@@ -60,75 +53,27 @@ export default function VideoPage({ searchParams }: { searchParams: Params }) {
   );
 }
 
-/** Sesi yang dibuka: dari ?sesi=, atau sesi terbuka pertama yang belum selesai. */
-async function tentukanSesi(searchParams: Params) {
-  const [sp, { profil, hari }, progres] = await Promise.all([
+/** Video selalu bisa ditonton. Lanjutkan dari posisi tontonan hari ini, kecuali ada ?t=. */
+async function Isi({ searchParams }: { searchParams: Params }) {
+  const [sp, { profil, hari, minggu }, tontonan] = await Promise.all([
     searchParams,
     getPasien(),
-    getSesiVideo(),
+    getTontonan(),
   ]);
-  const status = (s: 1 | 2 | 3) => statusSesi(s, profil.mulai_program, hari, progres);
-  const angka = (v: string | string[] | undefined) =>
-    Number(Array.isArray(v) ? v[0] : v ?? Number.NaN);
+  const angka = Number(Array.isArray(sp.t) ? sp.t[0] : (sp.t ?? Number.NaN));
+  const t = Number.isFinite(angka) ? Math.max(0, Math.min(VIDEO_DURASI, Math.floor(angka))) : null;
 
-  const diminta = angka(sp.sesi);
-  const semua = [1, 2, 3] as const;
-  const sesi: 1 | 2 | 3 =
-    diminta === 1 || diminta === 2 || diminta === 3
-      ? diminta
-      : (semua.find((s) => status(s) === "terbuka") ??
-        [...semua].reverse().find((s) => tanggalSesi(profil.mulai_program, s) <= hari) ??
-        1);
-
-  const t = angka(sp.t);
-  return {
-    sesi,
-    status: status(sesi),
-    t: Number.isFinite(t) ? Math.max(0, Math.min(VIDEO_DURASI, Math.floor(t))) : null,
-    tersimpan: progres.find((p) => p.sesi === sesi) ?? null,
-  };
-}
-
-async function JudulSesi({ searchParams }: { searchParams: Params }) {
-  const { sesi } = await tentukanSesi(searchParams);
-  return <span className="text-ink">Video Psikoedukasi · Sesi {sesi}</span>;
-}
-
-async function Isi({ searchParams }: { searchParams: Params }) {
-  const [{ profil }, { sesi, status, t, tersimpan }] = await Promise.all([
-    getPasien(),
-    tentukanSesi(searchParams),
-  ]);
-
-  if (status === "akan-datang") {
-    return (
-      <main className="flex flex-1 items-start justify-center px-5 py-12 sm:px-8">
-        <Card className="flex max-w-[520px] flex-col items-start gap-4">
-          <span className="flex size-12 items-center justify-center rounded-[14px] bg-rose-50 text-rose-600">
-            <Glyph name="lock" />
-          </span>
-          <h1 className="t-h3">Sesi {sesi} belum dibuka</h1>
-          <p className="t-body text-ink-muted">
-            Sesi ini terbuka pada {formatHariTanggal(tanggalSesi(profil.mulai_program, sesi))}.
-            Sementara itu, Anda tetap bisa menonton ulang sesi sebelumnya.
-          </p>
-          <ButtonLink href="/video">Buka sesi yang tersedia</ButtonLink>
-        </Card>
-      </main>
-    );
-  }
-
-  // Lanjutkan dari posisi tersimpan, kecuali ada ?t= atau video sudah selesai diputar.
+  const hariIni = tontonan.find((x) => x.tanggal === hari);
   const posisiTersimpan =
-    tersimpan && tersimpan.posisi_detik < VIDEO_DURASI - 5 ? tersimpan.posisi_detik : 0;
-  const mulai = t ?? posisiTersimpan;
+    hariIni && hariIni.posisi_detik < VIDEO_DURASI - 5 ? hariIni.posisi_detik : 0;
+  const st = statusTonton(tontonan, profil.mulai_program, hari, minggu);
 
   return (
     <PemutarVideo
-      key={`${sesi}-${t ?? "x"}`}
-      sesi={sesi}
-      mulai={mulai}
-      ditontonAwal={tersimpan?.ditonton_detik ?? 0}
+      key={t ?? "x"}
+      info={{ minggu, kali: st.kali, target: st.target, hariIniDitonton: st.hariIniDitonton }}
+      mulai={t ?? posisiTersimpan}
+      ditontonAwal={hariIni?.ditonton_detik ?? 0}
       videoUrl={process.env.NEXT_PUBLIC_VIDEO_URL || "/media/psikoedukasi.mp4"}
       captionsUrl={process.env.NEXT_PUBLIC_VIDEO_CAPTIONS_URL || null}
       profil={<ProfilLink nama={profil.nama} panggilan={panggilan(profil.nama)} />}

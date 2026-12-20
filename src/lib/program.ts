@@ -73,19 +73,32 @@ export const MODUL = [
   target: number;
 }[];
 
-/** Sesi menonton: hari ke-n sejak mulai program (0 = hari pertama). */
-export const SESI = [
-  { no: 1, minggu: 1, hari: 0, judul: "Sesi 1 · Tonton Video Lengkap", opsional: false },
-  { no: 2, minggu: 3, hari: 14, judul: "Sesi 2 · Tonton Ulang Video", opsional: false },
-  { no: 3, minggu: 4, hari: 21, judul: "Sesi 3 · Tonton Ulang (Opsional)", opsional: true },
-] as const;
+/** Target menonton satu paket video (4 modul) per minggu program. Total 10 kali dalam 4 minggu. */
+export const TARGET_TONTON = [3, 2, 2, 3] as const;
+export const TOTAL_TONTON = TARGET_TONTON.reduce<number>((n, t) => n + t, 0);
+/** Video dihitung "ditonton" bila >= 90% durasinya diputar dalam satu hari. Maksimal 1 kali per hari. */
+export const BATAS_DITONTON = 0.9;
 
-export const MINGGU = [
-  { no: 1, judul: "Sesi 1 · Video lengkap", tone: "teal" as Tone },
-  { no: 2, judul: "Praktik di rumah & catatan harian", tone: "rose" as Tone },
-  { no: 3, judul: "Sesi 2 · Tonton ulang video", tone: "amber" as Tone },
-  { no: 4, judul: "Sesi 3 · Tonton ulang (opsional)", tone: "violet" as Tone },
-];
+/** Saran hari menonton dalam satu minggu (0 = hari pertama minggu itu).
+    Contoh daftar hari Senin: 3 kali = Senin, Rabu, Sabtu; 2 kali = Senin, Kamis. */
+const POLA_HARI: Record<number, readonly number[]> = { 2: [0, 3], 3: [0, 2, 5] };
+
+export function targetMinggu(w: number) {
+  return TARGET_TONTON[Math.min(4, Math.max(1, w)) - 1];
+}
+
+/** Jadwal saran menonton selama program: 10 tanggal. */
+export function jadwalTonton(mulai: string) {
+  return TARGET_TONTON.flatMap((t, i) =>
+    POLA_HARI[t].map((h) => ({ minggu: i + 1, tanggal: tambahHari(mulai, i * 7 + h) })),
+  );
+}
+
+export const MINGGU = TARGET_TONTON.map((t, i) => ({
+  no: i + 1,
+  judul: `Tonton video ${t} kali`,
+  tone: (["teal", "rose", "amber", "violet"] as const)[i] as Tone,
+}));
 
 export const PERASAAN = ["Sangat berat", "Berat", "Biasa", "Baik", "Sangat baik"] as const;
 
@@ -126,10 +139,6 @@ export function selisihHari(dari: string, ke: string) {
 /** Minggu program ke-berapa (1–4). Di luar rentang dibatasi ke 1 atau 4. */
 export function mingguKe(mulai: string, hari = hariIni()) {
   return Math.min(4, Math.max(1, Math.floor(selisihHari(mulai, hari) / 7) + 1));
-}
-
-export function tanggalSesi(mulai: string, sesi: 1 | 2 | 3) {
-  return tambahHari(mulai, SESI[sesi - 1].hari);
 }
 
 const fmt = (opts: Intl.DateTimeFormatOptions) =>

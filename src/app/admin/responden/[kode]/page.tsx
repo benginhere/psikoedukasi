@@ -14,7 +14,7 @@ import {
   ringkas,
   tautanWa,
 } from "@/lib/admin";
-import { statusSesi, type Catatan } from "@/lib/pasien";
+import type { Catatan } from "@/lib/pasien";
 import { MINGGU_KE, rataCemas } from "@/lib/pantau";
 import {
   formatDesimal,
@@ -22,8 +22,7 @@ import {
   formatTanggal,
   formatTanggalPendek,
   PERASAAN,
-  SESI,
-  tanggalSesi,
+  TOTAL_TONTON,
   toneCemas,
   tonePerasaan,
 } from "@/lib/program";
@@ -49,8 +48,7 @@ async function DetailIsi({ params }: Props) {
   const mulai = profil.mulai_program;
 
   const rata = MINGGU_KE.map((w) => (w <= minggu ? rataCemas(d.catatan, mulai, w) : null));
-  const berikut = SESI.find((s) => statusSesi(s.no, mulai, hari, d.sesi) !== "selesai");
-  const statusBerikut = berikut ? statusSesi(berikut.no, mulai, hari, d.sesi) : null;
+  const terakhirTonton = [...d.tontonan].reverse().find((t) => t.selesai)?.tanggal ?? null;
   const aktivitas = formatAktivitas(r.aktivitasTerakhir, hari);
   const wa = tautanWa(profil.whatsapp);
 
@@ -118,13 +116,10 @@ async function DetailIsi({ params }: Props) {
             Menonton video atau mengisi catatan
           </p>
         </Stat>
-        <Stat icon="play" tone="teal" label="Sesi video" nilai={`${r.sesiSelesai} / 3`}>
+        <Stat icon="play" tone="teal" label="Menonton minggu ini" nilai={`${r.tontonMinggu} / ${r.targetMinggu}`}>
           <p className="t-caption text-ink-muted">
-            {!berikut
-              ? "Semua sesi selesai"
-              : statusBerikut === "terbuka"
-                ? `Sesi ${berikut.no} terbuka ${formatTanggalPendek(tanggalSesi(mulai, berikut.no))}`
-                : `Sesi ${berikut.no} dibuka ${formatTanggalPendek(tanggalSesi(mulai, berikut.no))}`}
+            Total {r.totalTonton} dari {TOTAL_TONTON} kali
+            {terakhirTonton ? ` · terakhir ${formatTanggalPendek(terakhirTonton)}` : ""}
           </p>
         </Stat>
         <Stat icon="notebook" tone="rose" label="Catatan harian" nilai={`${r.catatanMinggu} / 7`}>
@@ -151,8 +146,7 @@ async function DetailIsi({ params }: Props) {
           <RiwayatMingguan
             minggu={minggu}
             mulai={mulai}
-            hari={hari}
-            sesiVideo={d.sesi}
+            tontonan={d.tontonan}
             catatan={d.catatan}
           />
           <Perkembangan minggu={minggu} rata={rata} />

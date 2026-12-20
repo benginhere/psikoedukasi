@@ -5,14 +5,14 @@ import { FormCatatan } from "@/components/form-catatan";
 import { Card, PageHeader, Progress } from "@/components/pasien-ui";
 import { Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink } from "@/components/ui";
-import { catatanMinggu, MINGGU_KE, rataCemas } from "@/lib/pantau";
+import { catatanMinggu, MINGGU_KE, rataCemas, totalTonton } from "@/lib/pantau";
 import {
   getCatatan,
   getPasien,
-  getSesiVideo,
+  getTontonan,
   progresProgram,
 } from "@/lib/pasien";
-import { formatDesimal, formatHariTanggal, panggilan, salam } from "@/lib/program";
+import { formatDesimal, formatHariTanggal, panggilan, salam, TOTAL_TONTON } from "@/lib/program";
 
 export const metadata: Metadata = { title: "Pemantauan · Psikoedukasi" };
 
@@ -27,16 +27,16 @@ export default function PemantauanPage() {
 }
 
 async function PemantauanPageIsi() {
-  const [{ profil, hari, minggu }, sesiVideo, catatan] = await Promise.all([
+  const [{ profil, hari, minggu }, tontonan, catatan] = await Promise.all([
     getPasien(),
-    getSesiVideo(),
+    getTontonan(),
     getCatatan(60),
   ]);
   const mulai = profil.mulai_program;
 
   const jumlahCatatan = catatanMinggu(catatan, mulai, minggu).length;
 
-  const sesiSelesai = sesiVideo.filter((s) => s.selesai).length;
+  const total = totalTonton(tontonan, mulai);
   const persen = progresProgram(mulai, hari);
   const rata = MINGGU_KE.map((w) => (w <= minggu ? rataCemas(catatan, mulai, w) : null));
   const rataIni = rata[minggu - 1];
@@ -63,7 +63,9 @@ async function PemantauanPageIsi() {
       <div className="grid gap-5 md:grid-cols-3">
         <Stat icon="check-circle" tone="rose" label="Progres program" nilai={`${persen}%`}>
           <Progress value={persen / 100} label="Progres program" />
-          <p className="t-caption text-ink-muted">Sesi {sesiSelesai} dari 3 selesai</p>
+          <p className="t-caption text-ink-muted">
+            Video ditonton {total} dari {TOTAL_TONTON} kali
+          </p>
         </Stat>
         <Stat icon="notebook" tone="violet" label="Catatan harian minggu ini" nilai={`${jumlahCatatan} / 7 hari`}>
           <Progress value={jumlahCatatan / 7} label="Catatan harian minggu ini" />
@@ -89,8 +91,7 @@ async function PemantauanPageIsi() {
           <RiwayatMingguan
             minggu={minggu}
             mulai={mulai}
-            hari={hari}
-            sesiVideo={sesiVideo}
+            tontonan={tontonan}
             catatan={catatan}
           />
           <Perkembangan minggu={minggu} rata={rata} />

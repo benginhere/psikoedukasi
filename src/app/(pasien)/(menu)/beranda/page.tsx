@@ -4,23 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, PageHeader, Progress, Tag } from "@/components/pasien-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
-import {
-  getCatatan,
-  getPasien,
-  getSesiVideo,
-  progresProgram,
-  statusSesi,
-} from "@/lib/pasien";
-import {
-  formatHariTanggal,
-  MINGGU,
-  panggilan,
-  salam,
-  selisihHari,
-  SESI,
-  tanggalSesi,
-  TONE,
-} from "@/lib/program";
+import { getCatatan, getPasien, getTontonan, progresProgram } from "@/lib/pasien";
+import { statusTonton } from "@/lib/pantau";
+import { formatHariTanggal, MINGGU, panggilan, salam, selisihHari, TONE } from "@/lib/program";
 
 export const metadata: Metadata = { title: "Beranda · Psikoedukasi" };
 
@@ -43,27 +29,27 @@ export default function BerandaPage() {
 }
 
 async function BerandaPageIsi() {
-  const [{ profil, hari, minggu }, sesiVideo, catatan] = await Promise.all([
+  const [{ profil, hari, minggu }, tontonan, catatan] = await Promise.all([
     getPasien(),
-    getSesiVideo(),
+    getTontonan(),
     getCatatan(14),
   ]);
   const mulai = profil.mulai_program;
-
-  // Sesi berikutnya = sesi pertama yang belum selesai.
-  const sesiBerikut = SESI.find((s) => statusSesi(s.no, mulai, hari, sesiVideo) !== "selesai");
+  const tonton = statusTonton(tontonan, mulai, hari, minggu);
   const persen = progresProgram(mulai, hari);
   const catatanHariIni = catatan.find((c) => c.tanggal === hari);
   const catatanTerakhir = catatan[0]?.tanggal;
 
   // Tugas hari ini
   const tugas: { judul: string; ket: string; selesai: boolean; href: string; aksi: string }[] = [];
-  if (sesiBerikut && statusSesi(sesiBerikut.no, mulai, hari, sesiVideo) === "terbuka") {
+  if (tonton.tontonHariIni || tonton.hariIniDitonton) {
     tugas.push({
-      judul: `Tonton video · Sesi ${sesiBerikut.no}`,
-      ket: "4 modul · ±5 menit, boleh bersama keluarga",
-      selesai: false,
-      href: `/video?sesi=${sesiBerikut.no}`,
+      judul: "Tonton video psikoedukasi",
+      ket: tonton.hariIniDitonton
+        ? `Sudah ditonton hari ini · minggu ini ${tonton.kali} dari ${tonton.target} kali`
+        : `Minggu ini ${tonton.kali} dari ${tonton.target} kali · ±5 menit, boleh bersama keluarga`,
+      selesai: tonton.hariIniDitonton,
+      href: "/video",
       aksi: "Tonton",
     });
   }
@@ -87,7 +73,7 @@ async function BerandaPageIsi() {
 
       {/* Baris 1 */}
       <div className="flex flex-col gap-5 xl:flex-row">
-        <SesiBerikutnya sesi={sesiBerikut} mulai={mulai} hari={hari} sesiVideo={sesiVideo} />
+        <JadwalMenonton tonton={tonton} hari={hari} />
 
         <Card className="flex shrink-0 flex-col gap-3.5 xl:w-[380px]">
           <div className="flex items-start justify-between">
@@ -191,32 +177,42 @@ async function BerandaPageIsi() {
   );
 }
 
-function SesiBerikutnya({
-  sesi,
-  mulai,
+function JadwalMenonton({
+  tonton,
   hari,
-  sesiVideo,
 }: {
-  sesi: (typeof SESI)[number] | undefined;
-  mulai: string;
+  tonton: ReturnType<typeof statusTonton>;
   hari: string;
-  sesiVideo: Awaited<ReturnType<typeof getSesiVideo>>;
 }) {
-  let judul = "Semua sesi video selesai";
-  let isi =
-    "Terima kasih sudah mengikuti seluruh sesi. Anda tetap bisa menonton ulang video dan mengisi catatan harian kapan saja.";
+  const { kali, target, hariIniDitonton, berikutnya, selesaiProgram } = tonton;
+  let judul: string;
+  let isi: string;
   let chipTanggal: string | null = null;
-  let terbuka = false;
+  let tombol = true;
 
-  if (sesi) {
-    const tgl = tanggalSesi(mulai, sesi.no);
-    const sisa = selisihHari(hari, tgl);
-    terbuka = statusSesi(sesi.no, mulai, hari, sesiVideo) === "terbuka";
-    judul = sesi.judul.replace(" (Opsional)", "");
-    isi = terbuka
-      ? `Video psikoedukasi berisi 4 modul sudah bisa ditonton. Ajak keluarga atau caregiver untuk menonton bersama.`
-      : `Video psikoedukasi berisi 4 modul akan dibuka kembali ${formatHariTanggal(tgl)}. Ajak keluarga atau caregiver untuk menonton bersama.`;
-    chipTanggal = terbuka ? "Bisa ditonton sekarang" : `${sisa} hari lagi`;
+  if (selesaiProgram) {
+    judul = "Program 4 minggu selesai";
+    isi = "Terima kasih sudah mengikuti program. Anda tetap bisa menonton ulang video kapan saja.";
+    tombol = false;
+  } else if (hariIniDitonton) {
+    judul = "Video hari ini sudah ditonton";
+    isi = berikutnya
+      ? `Terima kasih! Jadwal menonton berikutnya ${formatHariTanggal(berikutnya)}.`
+      : "Terima kasih! Target menonton minggu ini sudah tercapai.";
+    chipTanggal = berikutnya ? `${selisihHari(hari, berikutnya)} hari lagi` : null;
+  } else if (tonton.tontonHariIni) {
+    judul = "Waktunya menonton video hari ini";
+    isi = "Video psikoedukasi berisi 4 modul. Ajak keluarga atau caregiver untuk menonton bersama.";
+    chipTanggal = "Hari ini";
+  } else if (berikutnya) {
+    judul = `Jadwal menonton: ${formatHariTanggal(berikutnya)}`;
+    isi = tonton.tercapai
+      ? "Target minggu ini sudah tercapai. Video tetap bisa ditonton ulang kapan saja."
+      : "Video tetap bisa ditonton lebih awal. Satu hari dihitung satu kali menonton.";
+    chipTanggal = `${selisihHari(hari, berikutnya)} hari lagi`;
+  } else {
+    judul = "Target menonton minggu ini tercapai";
+    isi = "Terima kasih! Video tetap bisa ditonton ulang kapan saja.";
   }
 
   return (
@@ -233,7 +229,9 @@ function SesiBerikutnya({
         alt=""
         className="pointer-events-none absolute top-[140px] -right-[100px] size-[200px] max-w-none"
       />
-      <p className="t-overline relative">Sesi berikutnya</p>
+      <p className="t-overline relative">
+        Menonton video · minggu ini {kali} dari {target} kali
+      </p>
       <h2 className="t-h2 relative">{judul}</h2>
       <p className="t-body-lg relative opacity-90">{isi}</p>
       <div className="relative flex flex-wrap gap-2.5 pt-2">
@@ -241,9 +239,9 @@ function SesiBerikutnya({
         <Chip icon="clock">±5 menit</Chip>
         <Chip icon="users">Bersama keluarga</Chip>
       </div>
-      {terbuka && sesi && (
+      {tombol && (
         <Link
-          href={`/video?sesi=${sesi.no}`}
+          href="/video"
           className="t-label relative mt-2 inline-flex items-center gap-2 rounded-full bg-card px-[26px] py-[15px] text-rose-700 hover:bg-rose-50"
         >
           <Glyph name="play" size={18} className="text-rose-600" />

@@ -1,8 +1,8 @@
 import "server-only";
 import type { DataResponden } from "@/lib/admin";
 import * as demo from "@/lib/demo";
-import type { Catatan, Profil, SesiVideo } from "@/lib/pasien";
-import { hariIni, KELUHAN, mingguKe, tambahHari } from "@/lib/program";
+import type { Catatan, Profil, Tontonan } from "@/lib/pasien";
+import { hariIni, jadwalTonton, KELUHAN, mingguKe, selisihHari, tambahHari } from "@/lib/program";
 
 /*
  * Data contoh dashboard admin (30 responden fiktif). Hanya dipakai saat mode contoh aktif
@@ -133,22 +133,30 @@ function buat(i: number, hari: string): DataResponden {
     });
   }
 
-  // Sesi video.
-  const sesi: SesiVideo[] = [];
-  const diperbarui = pukul(mulai, 19, 20);
-  if (pola !== "belum-aktif" && rnd() < (pola === "jarang" || pola === "menghilang" ? 0.5 : 0.97))
-    sesi.push({ sesi: 1, posisi_detik: 300, ditonton_detik: 300, selesai: true, diperbarui });
-  if (lalu >= 14 && sesi.length && rnd() < 0.8)
-    sesi.push({ sesi: 2, posisi_detik: 300, ditonton_detik: 285, selesai: true, diperbarui });
+  // Menonton video: mengikuti saran jadwal, dengan peluang sesuai pola responden.
+  const tontonan: Tontonan[] = [];
+  const peluang = { rajin: 0.95, sedang: 0.75, jarang: 0.4, cemas: 0.85, menghilang: 0.5, "tanpa-catatan": 0.7, "belum-aktif": 0 }[pola];
+  for (const j of jadwalTonton(mulai)) {
+    if (j.tanggal > hari) break;
+    if (pola === "menghilang" && selisihHari(j.tanggal, hari) < 6) continue;
+    if (rnd() < peluang)
+      tontonan.push({
+        tanggal: j.tanggal,
+        posisi_detik: 300,
+        ditonton_detik: 300,
+        selesai: true,
+        diperbarui: pukul(j.tanggal, 19, 20),
+      });
+  }
 
-  return { profil, sesi, catatan };
+  return { profil, tontonan, catatan };
 }
 
 /** Sari Rahayu memakai data yang sama dengan mode contoh area pasien. */
 function sari(): DataResponden {
   return {
     profil: demo.demoProfil(),
-    sesi: demo.demoSesiVideo(),
+    tontonan: demo.demoTontonan(),
     catatan: demo.demoCatatan(),
   };
 }
