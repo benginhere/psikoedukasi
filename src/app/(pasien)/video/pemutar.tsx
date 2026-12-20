@@ -52,6 +52,8 @@ export function PemutarVideo({
   profil: ReactNode;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const layarRef = useRef<HTMLElement>(null);
+  const [penuh, setPenuh] = useState(false);
   const [waktu, setWaktu] = useState(mulai);
   const [main, setMain] = useState(false);
   const [durasi, setDurasi] = useState(VIDEO_DURASI);
@@ -185,7 +187,44 @@ export function PemutarVideo({
     aturTeks(videoRef.current, baru);
   };
 
-  // Spasi = putar/jeda, panah kiri/kanan = mundur/maju 5 detik.
+  /* ---------- Layar penuh ---------- */
+  // Seluruh kotak pemutar (video + kontrol) dibuat layar penuh, seperti napas_sadar.
+  // iPhone tidak mendukung layar penuh untuk elemen biasa, jadi memakai pemutar bawaan iOS.
+  const gantiLayarPenuh = useCallback(() => {
+    const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      if (d.exitFullscreen) void d.exitFullscreen();
+      else d.webkitExitFullscreen?.();
+      return;
+    }
+    const el = layarRef.current as (HTMLElement & { webkitRequestFullscreen?: () => void }) | null;
+    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (el?.requestFullscreen) {
+      el.requestFullscreen()
+        .then(() => {
+          // Ponsel Android: putar ke mode mendatar bila diizinkan.
+          const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+          return o?.lock?.("landscape");
+        })
+        .catch(() => {});
+    } else if (el?.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else v?.webkitEnterFullscreen?.();
+  }, []);
+
+  useEffect(() => {
+    const ubah = () => {
+      const d = document as Document & { webkitFullscreenElement?: Element };
+      setPenuh(Boolean(d.fullscreenElement || d.webkitFullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", ubah);
+    document.addEventListener("webkitfullscreenchange", ubah);
+    return () => {
+      document.removeEventListener("fullscreenchange", ubah);
+      document.removeEventListener("webkitfullscreenchange", ubah);
+    };
+  }, []);
+
+  // Spasi = putar/jeda, panah kiri/kanan = mundur/maju 5 detik, F = layar penuh.
   useEffect(() => {
     const tombol = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -195,10 +234,11 @@ export function PemutarVideo({
         toggle();
       } else if (e.key === "ArrowRight") lompat(waktuRef.current + 5);
       else if (e.key === "ArrowLeft") lompat(waktuRef.current - 5);
+      else if (e.key === "f" || e.key === "F") gantiLayarPenuh();
     };
     window.addEventListener("keydown", tombol);
     return () => window.removeEventListener("keydown", tombol);
-  }, [toggle, lompat]);
+  }, [toggle, lompat, gantiLayarPenuh]);
 
   /* ---------- Turunan tampilan ---------- */
   const idx = modulPada(waktu);
@@ -227,12 +267,22 @@ export function PemutarVideo({
 
         {/* Pemutar */}
         <section
+          ref={layarRef}
           aria-label="Pemutar video"
-          className="overflow-hidden rounded-[28px] bg-teal-100 md:relative"
+          className={
+            penuh
+              ? "flex h-full w-full flex-col bg-ink"
+              : "overflow-hidden rounded-[28px] bg-teal-100 md:relative"
+          }
         >
           <div
-            className="@container relative aspect-[912/513] w-full overflow-hidden"
+            className={
+              penuh
+                ? "@container relative min-h-0 w-full flex-1 overflow-hidden"
+                : "@container relative aspect-[912/513] w-full overflow-hidden"
+            }
             onClick={toggle}
+            onDoubleClick={gantiLayarPenuh}
           >
             {simulasi ? (
               <Ilustrasi waktu={waktu} modul={idx} cc={cc} />
@@ -273,7 +323,7 @@ export function PemutarVideo({
 
           {/* Kontrol: melayang di atas ilustrasi pada layar lebar. Untuk video asli selalu di bawah
               video, agar tidak menutupi takarir yang tertanam di bagian bawah gambar. */}
-          <div className={simulasi ? "p-3 md:absolute md:inset-x-6 md:bottom-6 md:p-0" : "p-3"}>
+          <div className={simulasi && !penuh ? "p-3 md:absolute md:inset-x-6 md:bottom-6 md:p-0" : "p-3"}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[18px] bg-card px-4 py-3 sm:flex-nowrap md:h-[54px] md:px-5">
               <button
                 type="button"
@@ -307,6 +357,15 @@ export function PemutarVideo({
                 className="t-label-sm w-10 shrink-0 rounded-md px-1 text-ink-muted hover:text-ink"
               >
                 {kecepatan}x
+              </button>
+              <button
+                type="button"
+                onClick={gantiLayarPenuh}
+                aria-label={penuh ? "Keluar dari layar penuh" : "Layar penuh"}
+                title={penuh ? "Keluar dari layar penuh (F)" : "Layar penuh (F)"}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-rose-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-rose-600"
+              >
+                <IkonLayarPenuh keluar={penuh} />
               </button>
             </div>
           </div>
@@ -507,6 +566,18 @@ function Linimasa({
         ))}
       </div>
     </div>
+  );
+}
+
+function IkonLayarPenuh({ keluar }: { keluar: boolean }) {
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      {keluar ? (
+        <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+      ) : (
+        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+      )}
+    </svg>
   );
 }
 
