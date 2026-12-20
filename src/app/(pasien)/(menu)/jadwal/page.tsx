@@ -111,6 +111,8 @@ async function JadwalPageIsi({
             tonton={kalender}
           />
 
+          <DaftarMenonton tonton={kalender} hari={hari} minggu={minggu} />
+
           <aside className="flex flex-col gap-2 rounded-[22px] bg-violet-100 p-5">
             <Glyph name="users" size={22} className="text-violet-600" />
             <p className="t-h4">Ajak keluarga menonton bersama</p>
@@ -318,14 +320,14 @@ function Kalender({
         </div>
       </div>
 
-      <div className="grid grid-cols-7 justify-items-center gap-y-3">
+      <div className="grid grid-cols-7 justify-items-center gap-y-2">
         {NAMA_HARI.map((h) => (
-          <span key={h} className="t-caption flex size-9 items-center justify-center text-ink-muted sm:size-10">
+          <span key={h} className="t-caption flex h-6 w-9 items-center justify-center text-ink-muted sm:w-10">
             {h}
           </span>
         ))}
         {sel.map((t, i) => {
-          if (!t) return <span key={`k${i}`} className="size-9 sm:size-10" />;
+          if (!t) return <span key={`k${i}`} className="h-11 w-9 sm:h-12 sm:w-10" />;
           const s = tonton.find((x) => x.tanggal === t);
           const keProgram = selisihHari(mulai, t);
           const dalamProgram = keProgram >= 0 && keProgram < LAMA_PROGRAM;
@@ -357,9 +359,16 @@ function Kalender({
               dateTime={t}
               title={ket || undefined}
               aria-current={hariIniKah ? "date" : undefined}
-              className={`flex size-9 items-center justify-center rounded-xl sm:size-10 ${gaya}`}
+              className={`flex h-11 w-9 flex-col items-center justify-center gap-0.5 rounded-xl sm:h-12 sm:w-10 ${gaya}`}
             >
-              <span aria-hidden>{Number(t.slice(8))}</span>
+              <span aria-hidden className="leading-none">{Number(t.slice(8))}</span>
+              {s && (
+                <Glyph
+                  name={s.status === "ditonton" ? "check-circle" : "play"}
+                  size={11}
+                  className="shrink-0"
+                />
+              )}
               <span className="sr-only">
                 {[formatTanggal(t), hariIniKah ? "hari ini" : "", ket].filter(Boolean).join(", ")}
               </span>
@@ -370,9 +379,9 @@ function Kalender({
 
       <ul className="flex flex-col gap-2 pt-2">
         {[
-          { warna: "bg-teal-600", label: "Sudah menonton" },
-          { warna: "bg-rose-600", label: "Jadwal menonton" },
-          { warna: "bg-amber-600", label: "Terlewat · bisa ditonton hari lain" },
+          { warna: "bg-teal-600", label: "Sudah menonton video" },
+          { warna: "bg-rose-600", label: "Jadwal menonton video" },
+          { warna: "bg-amber-600", label: "Jadwal terlewat · bisa ditonton hari lain" },
           { warna: "bg-rose-50", label: "Hari pemantauan mandiri" },
           { warna: "border-2 border-rose-600", label: "Hari ini" },
         ].map((l) => (
@@ -382,6 +391,56 @@ function Kalender({
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+/** Daftar hari menonton per minggu, mis. daftar Senin: Senin, Rabu, Sabtu. */
+function DaftarMenonton({ tonton, hari, minggu }: { tonton: HariTonton[]; hari: string; minggu: number }) {
+  return (
+    <Card as="section" className="flex flex-col gap-4 p-6!">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="t-h4">Hari menonton video</h2>
+        <p className="t-caption text-ink-muted">
+          Satu hari dihitung satu kali menonton. Boleh ditonton di hari lain bila berhalangan.
+        </p>
+      </div>
+      {MINGGU.map((m) => {
+        const isi = tonton.filter((h) => h.minggu === m.no);
+        const target = targetMinggu(m.no);
+        return (
+          <div key={m.no} className="flex flex-col gap-1.5">
+            <p className={`t-overline ${m.no === minggu ? "text-rose-600" : "text-ink-muted"}`}>
+              Minggu {m.no} · {target} kali{m.no === minggu ? " · minggu ini" : ""}
+            </p>
+            <ul className="flex flex-col gap-1">
+              {isi.map((h, i) => {
+                const gaya =
+                  h.status === "ditonton"
+                    ? { tone: "teal" as Tone, icon: "check-circle" as const, label: "Sudah ditonton" }
+                    : h.status === "rencana"
+                      ? { tone: "rose" as Tone, icon: "play" as const, label: h.tanggal === hari ? "Hari ini" : "Jadwal" }
+                      : { tone: "amber" as Tone, icon: "clock" as const, label: "Terlewat" };
+                return (
+                  <li
+                    key={h.tanggal}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${h.tanggal === hari ? "bg-rose-50" : ""}`}
+                  >
+                    <Glyph name={gaya.icon} size={16} className={TONE[gaya.tone].text} />
+                    <span className="t-label-sm w-[92px] shrink-0">
+                      {formatHariPendek(h.tanggal)}, {formatTanggalPendek(h.tanggal)}
+                    </span>
+                    <span className="t-caption flex-1 text-ink-muted">
+                      Tonton ke-{i + 1} dari {target}
+                    </span>
+                    <Tag tone={gaya.tone}>{gaya.label}</Tag>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </Card>
   );
 }
