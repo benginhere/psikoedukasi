@@ -5,10 +5,9 @@ import { FormCatatan } from "@/components/form-catatan";
 import { Card, PageHeader, Progress } from "@/components/pasien-ui";
 import { Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink } from "@/components/ui";
-import { hitungKunjungan, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
+import { catatanMinggu, MINGGU_KE, rataCemas } from "@/lib/pantau";
 import {
   getCatatan,
-  getLogSejak,
   getPasien,
   getPenerapan,
   getSesiVideo,
@@ -37,11 +36,7 @@ async function PemantauanPageIsi() {
   ]);
   const mulai = profil.mulai_program;
 
-  // Waktu akses minggu berjalan (batas minggu dihitung dalam WIB).
-  const { awal: awalMinggu } = rentang(mulai, minggu);
-  const rows = await getLogSejak(`${awalMinggu}T00:00:00+07:00`);
-  const menitAkses = Math.round(rows.reduce((n, r) => n + r.durasi_detik, 0) / 60);
-  const kunjungan = hitungKunjungan(rows);
+  const jumlahCatatan = catatanMinggu(catatan, mulai, minggu).length;
 
   const sesiSelesai = sesiVideo.filter((s) => s.selesai).length;
   const persen = progresProgram(mulai, hari);
@@ -72,8 +67,8 @@ async function PemantauanPageIsi() {
           <Progress value={persen / 100} label="Progres program" />
           <p className="t-caption text-ink-muted">Sesi {sesiSelesai} dari 3 selesai</p>
         </Stat>
-        <Stat icon="activity" tone="violet" label="Waktu akses minggu ini" nilai={`${menitAkses} menit`}>
-          <p className="t-caption text-ink-muted">{kunjungan} kali membuka website</p>
+        <Stat icon="notebook" tone="violet" label="Catatan harian minggu ini" nilai={`${jumlahCatatan} / 7 hari`}>
+          <Progress value={jumlahCatatan / 7} label="Catatan harian minggu ini" />
         </Stat>
         <Stat
           icon="heart-pulse"

@@ -4,20 +4,18 @@ import { Suspense } from "react";
 import Memuat from "@/app/(pasien)/(menu)/loading";
 import { Avatar, KodeTag } from "@/components/admin-ui";
 import { Card, IconWrap, Tag } from "@/components/pasien-ui";
-import { JudulKartu, LogAkses, Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
+import { JudulKartu, Perkembangan, RiwayatMingguan, Selisih, Stat } from "@/components/pemantauan-ui";
 import { Glyph } from "@/components/ui";
 import {
-  formatAkses,
+  formatAktivitas,
   formatWa,
   getAdmin,
-  getLogResponden,
-  getLogRespondenSejak,
   getResponden,
   ringkas,
   tautanWa,
 } from "@/lib/admin";
 import { statusSesi, type Catatan } from "@/lib/pasien";
-import { hitungKunjungan, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
+import { MINGGU_KE, rataCemas } from "@/lib/pantau";
 import {
   formatDesimal,
   formatHariPendek,
@@ -43,27 +41,18 @@ export default function DetailPage(props: Props) {
   );
 }
 
-async function DetailIsi({ params, searchParams }: Props) {
-  const [{ kode }, sp, { hari }] = await Promise.all([params, searchParams, getAdmin()]);
-  const semuaLog = sp.log === "semua";
+async function DetailIsi({ params }: Props) {
+  const [{ kode }, { hari }] = await Promise.all([params, getAdmin()]);
   const d = await getResponden(decodeURIComponent(kode));
   const r = ringkas(d, hari);
   const { profil, minggu } = r;
   const mulai = profil.mulai_program;
 
-  const [log, logMinggu] = await Promise.all([
-    getLogResponden(profil.id, semuaLog ? 100 : 5),
-    getLogRespondenSejak(profil.id, `${rentang(mulai, minggu).awal}T00:00:00+07:00`),
-  ]);
-  const kunjungan = hitungKunjungan(logMinggu);
-  const menit = Math.round(logMinggu.reduce((n, l) => n + l.durasi_detik, 0) / 60);
-
   const rata = MINGGU_KE.map((w) => (w <= minggu ? rataCemas(d.catatan, mulai, w) : null));
   const berikut = SESI.find((s) => statusSesi(s.no, mulai, hari, d.sesi) !== "selesai");
   const statusBerikut = berikut ? statusSesi(berikut.no, mulai, hari, d.sesi) : null;
-  const akses = formatAkses(r.aksesTerakhir, hari);
+  const aktivitas = formatAktivitas(r.aktivitasTerakhir, hari);
   const wa = tautanWa(profil.whatsapp);
-  const kodeUrl = `/admin/responden/${encodeURIComponent(profil.kode_pasien)}`;
 
   return (
     <>
@@ -118,9 +107,15 @@ async function DetailIsi({ params, searchParams }: Props) {
       )}
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon="activity" tone="violet" label="Akses minggu ini" nilai={`${kunjungan}× · ${menit} mnt`}>
+        <Stat
+          icon="activity"
+          tone="violet"
+          label="Aktivitas terakhir"
+          nilai={aktivitas ? aktivitas.split(" · ")[0] : "Belum ada"}
+        >
           <p className="t-caption text-ink-muted">
-            {akses ? `Terakhir ${akses.charAt(0).toLowerCase()}${akses.slice(1)}` : "Belum pernah membuka website"}
+            {aktivitas?.includes(" · ") ? `Pukul ${aktivitas.split(" · ")[1]} · ` : ""}
+            Video, catatan, atau tugas modul
           </p>
         </Stat>
         <Stat icon="play" tone="teal" label="Sesi video" nilai={`${r.sesiSelesai} / 3`}>
@@ -165,13 +160,6 @@ async function DetailIsi({ params, searchParams }: Props) {
         </div>
         <CatatanKeluhan catatan={d.catatan.slice(0, 5)} />
       </div>
-
-      <LogAkses
-        log={log}
-        semua={semuaLog}
-        href={kodeUrl}
-        sub="Tercatat otomatis setiap kali responden menggunakan website"
-      />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Tag } from "@/components/pasien-ui";
 import { Glyph } from "@/components/ui";
-import { formatAkses, formatWa, type Ringkasan } from "@/lib/admin";
+import { formatAktivitas, formatWa, type Ringkasan } from "@/lib/admin";
 import { formatDesimal, toneCemas } from "@/lib/program";
 
 /* Potongan tampilan dashboard admin (Figma 39:426, 43:515). */
@@ -63,7 +63,7 @@ export function TabelResponden({
     lengkap ? "Penerapan" : "Penerapan modul",
     "Catatan",
     "Cemas",
-    lengkap ? "Akses" : "Akses terakhir",
+    lengkap ? "Aktivitas" : "Aktivitas terakhir",
   ];
   return (
     <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
@@ -87,7 +87,7 @@ export function TabelResponden({
         <tbody>
           {daftar.map((r) => {
             const href = `/admin/responden/${encodeURIComponent(r.profil.kode_pasien)}`;
-            const akses = formatAkses(r.aksesTerakhir, hari);
+            const akses = formatAktivitas(r.aktivitasTerakhir, hari);
             return (
               <tr key={r.profil.id} className="border-b border-line transition-colors hover:bg-rose-50/60">
                 <th scope="row" className="px-3 py-4 text-left font-normal">
@@ -109,7 +109,7 @@ export function TabelResponden({
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="t-caption text-ink-muted">WA {formatWa(r.profil.whatsapp)}</span>
                         {lengkap && r.perhatian.length > 0 && <Tag tone="rose">Perhatian</Tag>}
-                        {lengkap && r.aksesTerakhir == null && (
+                        {lengkap && r.aktivitasTerakhir == null && (
                           <span className="t-label-sm rounded-full bg-page px-2.5 py-1 text-ink-muted">
                             Belum aktif
                           </span>

@@ -1,10 +1,9 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, IconWrap, Tag } from "@/components/pasien-ui";
 import { Glyph, type GlyphName } from "@/components/ui";
-import { hitungPenerapan, statusSesi, type Catatan, type Log, type Penerapan, type SesiVideo } from "@/lib/pasien";
+import { hitungPenerapan, statusSesi, type Catatan, type Penerapan, type SesiVideo } from "@/lib/pasien";
 import { catatanMinggu, MINGGU_KE } from "@/lib/pantau";
-import { formatDesimal, formatWaktu, MODUL, SESI, type Tone } from "@/lib/program";
+import { formatDesimal, MODUL, SESI, type Tone } from "@/lib/program";
 
 /* Kartu-kartu pemantauan (Figma 6:93), dipakai halaman Pemantauan pasien dan Detail Responden admin. */
 
@@ -254,74 +253,6 @@ export function Perkembangan({ minggu, rata }: { minggu: number; rata: (number |
           turunClass="text-rose-600"
         />
       </div>
-    </Card>
-  );
-}
-
-/* ---------- Log Aktivitas Akses ---------- */
-
-export function LogAkses({
-  log,
-  semua,
-  href,
-  sub = "Tercatat otomatis setiap kali Anda menggunakan website",
-}: {
-  log: Log[];
-  semua: boolean;
-  /** Alamat halaman ini, untuk tombol "Lihat semua". */
-  href: string;
-  sub?: string;
-}) {
-  return (
-    <Card className="flex flex-col gap-5 p-5 sm:p-7" as="section">
-      <JudulKartu
-        judul="Log Aktivitas Akses"
-        sub={sub}
-        aksi={
-          <Link
-            href={semua ? href : `${href}?log=semua`}
-            scroll={false}
-            className="t-label rounded-full px-[26px] py-[15px] text-ink transition-colors hover:text-rose-700"
-          >
-            {semua ? "Lebih sedikit" : "Lihat semua"}
-          </Link>
-        }
-      />
-      {log.length === 0 ? (
-        <p className="t-body text-ink-muted">Belum ada aktivitas yang tercatat.</p>
-      ) : (
-        <div className="flex flex-col">
-          <div className="hidden items-center gap-3 rounded-xl bg-page p-3 md:flex">
-            <p className="t-overline w-[170px] shrink-0 text-ink-muted">Tanggal</p>
-            <p className="t-overline flex-1 text-ink-muted">Aktivitas</p>
-            <p className="t-overline w-[100px] shrink-0 text-ink-muted">Durasi</p>
-            <p className="t-overline w-[110px] shrink-0 text-ink-muted">Perangkat</p>
-          </div>
-          <ul>
-            {log.map((l) => {
-              const durasi = `${Math.max(l.durasi_detik > 0 ? 1 : 0, Math.round(l.durasi_detik / 60))} mnt`;
-              return (
-                <li
-                  key={l.id}
-                  className="flex flex-col gap-0.5 border-b border-line px-1 py-3 md:flex-row md:items-center md:gap-3 md:p-3"
-                >
-                  <p className="t-body hidden w-[170px] shrink-0 text-ink-muted md:block">
-                    {formatWaktu(l.mulai)}
-                  </p>
-                  <p className="t-label flex-1">{l.aktivitas}</p>
-                  <p className="t-body hidden w-[100px] shrink-0 text-ink-muted md:block">{durasi}</p>
-                  <p className="t-body hidden w-[110px] shrink-0 text-ink-muted md:block">
-                    {l.perangkat ?? "—"}
-                  </p>
-                  <p className="t-caption text-ink-muted md:hidden">
-                    {formatWaktu(l.mulai)} · {durasi} · {l.perangkat ?? "—"}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
     </Card>
   );
 }

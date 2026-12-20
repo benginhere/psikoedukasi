@@ -6,7 +6,7 @@ import { TabelResponden } from "@/components/admin-ui";
 import { Card, IconWrap, PageHeader, Progress, Tag } from "@/components/pasien-ui";
 import { JudulKartu, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
-import { getRingkasan, sesiMinggu } from "@/lib/admin";
+import { aktifAntara, getRingkasan, sesiMinggu } from "@/lib/admin";
 import { hitungPenerapan } from "@/lib/pasien";
 import { catatanMinggu, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
 import { formatDesimal, MODUL, TONE, type Tone } from "@/lib/program";
@@ -40,7 +40,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
   const n = kohort.length;
   const aktif = kohort.filter((r) => {
     const { awal, akhir } = rentang(r.profil.mulai_program, w);
-    return r.akses.some((a) => a.tanggal >= awal && a.tanggal <= akhir);
+    return aktifAntara(r, awal, akhir);
   }).length;
   const sesi = sesiMinggu(w);
   const sesiDitonton = kohort.filter((r) => r.sesi.some((s) => s.sesi === sesi.no && s.selesai)).length;
@@ -91,7 +91,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
       <PageHeader
         overline={`Dashboard Admin · Minggu ke-${w} program`}
         title="Perkembangan Responden"
-        subtitle="Pantau log akses, riwayat modul mingguan, dan catatan keluhan harian seluruh responden."
+        subtitle="Pantau keaktifan, riwayat modul mingguan, dan catatan keluhan harian seluruh responden."
         actions={
           <nav aria-label="Pilih minggu program" className="flex rounded-full border border-line bg-card p-1">
             {MINGGU_KE.map((m) => (
@@ -125,7 +125,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
               <p className="t-caption text-ink-muted">Terdaftar di program</p>
             </Stat>
             <Stat icon="activity" tone="rose" label={`Aktif minggu ke-${w}`} nilai={`${aktif} / ${n}`}>
-              <p className="t-caption text-ink-muted">Membuka website ≥1 kali</p>
+              <p className="t-caption text-ink-muted">Menonton, mengisi catatan, atau menandai tugas</p>
             </Stat>
             <Stat icon="play" tone="teal" label={`Sesi ${sesi.no} ditonton`} nilai={`${sesiDitonton} / ${n}`}>
               <p className="t-caption text-ink-muted">Video lengkap 4 modul</p>
@@ -224,7 +224,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
           <Card className="flex flex-col gap-5 p-5 sm:p-7">
             <JudulKartu
               judul="Aktivitas responden terbaru"
-              sub={`${Math.min(6, daftar.length)} responden dengan akses terakhir · daftar lengkap di Data Responden`}
+              sub={`${Math.min(6, daftar.length)} responden dengan aktivitas terakhir · daftar lengkap di Data Responden`}
               aksi={
                 <ButtonLink href="/admin/responden" variant="secondary">
                   Lihat semua responden

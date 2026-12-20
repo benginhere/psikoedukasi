@@ -36,15 +36,6 @@ export type Catatan = {
   catatan: string | null;
 };
 
-export type Log = {
-  id: number;
-  halaman: string;
-  aktivitas: string;
-  perangkat: string | null;
-  mulai: string;
-  durasi_detik: number;
-};
-
 /** Pasien yang sedang masuk. Dialihkan ke /masuk bila belum masuk. Di-cache per permintaan. */
 export const getPasien = cache(async () => {
   if (demo.demoAktif()) {
@@ -103,19 +94,6 @@ export const getCatatan = cache(async (hariTerakhir = 60) => {
     .gte("tanggal", tambahHari(hari, -hariTerakhir))
     .order("tanggal", { ascending: false });
   return (data ?? []) as Catatan[];
-});
-
-/** Log sejak waktu tertentu (ISO), terlama dulu. */
-export const getLogSejak = cache(async (sejakIso: string) => {
-  if (demo.demoAktif()) return connection().then(() => demo.demoLog().filter((l) => Date.parse(l.mulai) >= Date.parse(sejakIso)).reverse());
-  const { supabase, profil } = await getPasien();
-  const { data } = await supabase
-    .from("log_aktivitas")
-    .select("mulai, durasi_detik")
-    .eq("user_id", profil.id)
-    .gte("mulai", sejakIso)
-    .order("mulai");
-  return (data ?? []) as Pick<Log, "mulai" | "durasi_detik">[];
 });
 
 /** Jumlah tugas penerapan per modul untuk minggu tertentu. */

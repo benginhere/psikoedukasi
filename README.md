@@ -26,7 +26,8 @@ otomatis mati di Vercel (hanya aktif saat `npm run dev`). Hapus baris itu setela
 2. Buka **SQL Editor**, lalu jalankan berurutan (tempel isinya, klik **Run**):
    - `supabase/migrations/0001_profiles.sql`
    - `supabase/migrations/0002_area_pasien.sql`
-   - `supabase/migrations/0003_admin.sql`
+   - `supabase/migrations/0004_hapus_log_aktivitas.sql` (hanya untuk proyek yang dulu sudah
+     menjalankan `0003_admin.sql`; menghapus tabel log akses lama)
 3. Salin `.env.example` menjadi `.env.local`, lalu isi:
    - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari **Project Settings → API Keys**
    - `SUPABASE_SECRET_KEY` dari tempat yang sama (kunci rahasia, jangan dibagikan)
@@ -51,7 +52,8 @@ Dashboard admin hanya bisa dibuka akun berperan admin. Pasien yang membuka `/adm
 ke Beranda, dan aturan RLS di database tetap membatasi pasien pada datanya sendiri.
 
 Responden ditandai **Perlu perhatian** bila: cemas ≥ 8 pada minimal 3 dari 5 catatan terakhir,
-tidak membuka website ≥ 5 hari (atau belum pernah sama sekali), atau belum mengisi catatan
+tidak ada aktivitas ≥ 5 hari (menonton video, mengisi catatan, atau menandai tugas modul; atau
+belum pernah sama sekali), atau belum mengisi catatan
 harian sampai hari ke-4 minggu berjalan. Aturannya ada di `src/lib/admin.ts` (fungsi `ringkas`).
 
 ## Deploy ke Vercel
@@ -86,7 +88,6 @@ seseorang bisa masuk ke akunnya, jadi kode pasien sebaiknya tidak mudah ditebak.
 | `src/lib/admin.ts` | Data semua responden dan aturan "Perlu perhatian" |
 | `src/lib/program.ts` | Isi modul, jadwal sesi, dan perhitungan tanggal (WIB) |
 | `src/lib/pasien.ts` | Pengambilan data pasien dari Supabase |
-| `src/app/api/log` | Mencatat halaman yang dibuka dan lamanya (untuk pemantauan) |
 | `src/components` | Tombol, kartu modul, kolom formulir, logo |
 | `src/app/globals.css` | Token warna dan gaya teks dari Figma |
 | `src/proxy.ts` | Menjaga halaman pasien/admin agar hanya bisa dibuka setelah masuk |

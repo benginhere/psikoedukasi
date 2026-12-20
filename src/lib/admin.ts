@@ -10,7 +10,6 @@ import {
   hitungPenerapan,
   statusSesi,
   type Catatan,
-  type Log,
   type Penerapan,
   type Profil,
   type SesiVideo,
@@ -21,20 +20,13 @@ import { hariIni, MODUL, mingguKe, selisihHari, SESI } from "@/lib/program";
 /* Data dashboard admin (Figma bagian D). Admin membaca data semua responden lewat RLS
    ("baca milik sendiri atau admin"), jadi tidak perlu kunci rahasia di sini. */
 
-export type AksesHarian = {
-  tanggal: string;
-  jumlah: number;
-  durasi_detik: number;
-  terakhir: string;
-};
-
 /** Semua data mentah satu responden. Catatan diurutkan terbaru dulu. */
 export type DataResponden = {
   profil: Profil;
   sesi: SesiVideo[];
   penerapan: Penerapan[];
-  catatan: Catatan[];
-  akses: AksesHarian[];
+  /** `dibuat`: waktu catatan pertama kali disimpan (dipakai untuk aktivitas terakhir). */
+  catatan: (Catatan & { dibuat?: string })[];
 };
 
 /** Admin yang sedang masuk. Pasien biasa dialihkan ke /beranda. */
@@ -69,7 +61,7 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
   if (demoAktif()) return demo.demoSemuaResponden();
 
   type Baris<T> = T & { user_id: string };
-  const [profil, sesi, penerapan, catatan, akses] = await Promise.all([
+  const [profil, sesi, penerapan, catatan] = await Promise.all([
     ambilSemua<Profil>((a, b) =>
       supabase
         .from("profiles")
@@ -93,20 +85,12 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
         .order("id")
         .range(a, b),
     ),
-    ambilSemua<Baris<Catatan>>((a, b) =>
+    ambilSemua<Baris<Catatan & { dibuat: string }>>((a, b) =>
       supabase
         .from("catatan_harian")
-        .select("user_id, id, tanggal, perasaan, keluhan, cemas, catatan")
+        .select("user_id, id, tanggal, perasaan, keluhan, cemas, catatan, dibuat")
         .order("tanggal", { ascending: false })
         .order("id")
-        .range(a, b),
-    ),
-    ambilSemua<Baris<AksesHarian>>((a, b) =>
-      supabase
-        .from("akses_harian")
-        .select("user_id, tanggal, jumlah, durasi_detik, terakhir")
-        .order("user_id")
-        .order("tanggal")
         .range(a, b),
     ),
   ]);
@@ -116,13 +100,12 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
     for (const r of rows) m.set(r.user_id, [...(m.get(r.user_id) ?? []), r]);
     return m;
   };
-  const [s, p, c, a] = [kelompok(sesi), kelompok(penerapan), kelompok(catatan), kelompok(akses)];
+  const [s, p, c] = [kelompok(sesi), kelompok(penerapan), kelompok(catatan)];
   return profil.map((pr) => ({
     profil: pr,
     sesi: s.get(pr.id) ?? [],
     penerapan: p.get(pr.id) ?? [],
     catatan: c.get(pr.id) ?? [],
-    akses: a.get(pr.id) ?? [],
   }));
 });
 
@@ -132,36 +115,6 @@ export async function getResponden(kode: string) {
   const r = semua.find((d) => d.profil.kode_pasien === kode.toUpperCase());
   if (!r) notFound();
   return r;
-}
-
-/** Log akses satu responden, terbaru dulu. */
-export async function getLogResponden(userId: string, batas: number) {
-  const { supabase } = await getAdmin();
-  if (demoAktif()) return demo.demoLogResponden(userId).slice(0, batas);
-  const { data } = await supabase
-    .from("log_aktivitas")
-    .select("id, halaman, aktivitas, perangkat, mulai, durasi_detik")
-    .eq("user_id", userId)
-    .order("mulai", { ascending: false })
-    .limit(batas);
-  return (data ?? []) as Log[];
-}
-
-/** Log akses satu responden sejak waktu tertentu, terlama dulu. */
-export async function getLogRespondenSejak(userId: string, sejakIso: string) {
-  const { supabase } = await getAdmin();
-  if (demoAktif())
-    return demo
-      .demoLogResponden(userId)
-      .filter((l) => Date.parse(l.mulai) >= Date.parse(sejakIso))
-      .reverse();
-  const { data } = await supabase
-    .from("log_aktivitas")
-    .select("mulai, durasi_detik")
-    .eq("user_id", userId)
-    .gte("mulai", sejakIso)
-    .order("mulai");
-  return (data ?? []) as Pick<Log, "mulai" | "durasi_detik">[];
 }
 
 /* ---------- Ringkasan per responden ---------- */
@@ -187,13 +140,31 @@ export type Ringkasan = DataResponden & {
   modulTercapai: number;
   catatanMinggu: number;
   cemasMinggu: number | null;
-  aksesTerakhir: string | null;
-  hariTanpaAkses: number | null;
+  /** Waktu aktivitas terakhir (menonton video, mengisi catatan, atau menandai tugas modul). */
+  aktivitasTerakhir: string | null;
+  hariTanpaAktivitas: number | null;
   perhatian: string[];
   tidakAktif: boolean;
 };
 
-const BATAS_TIDAK_AKTIF = 5; // hari tanpa membuka website
+const BATAS_TIDAK_AKTIF = 5; // hari tanpa aktivitas
+
+/** Semua waktu aktivitas responden (ISO): video, catatan harian, dan tugas modul. */
+export function waktuAktivitas(d: DataResponden) {
+  return [
+    ...d.sesi.map((s) => s.diperbarui),
+    ...d.penerapan.map((p) => p.dilakukan),
+    ...d.catatan.map((c) => c.dibuat ?? `${c.tanggal}T12:00:00+07:00`),
+  ];
+}
+
+/** Apakah ada aktivitas di antara dua tanggal (WIB, inklusif). */
+export function aktifAntara(d: DataResponden, awal: string, akhir: string) {
+  return waktuAktivitas(d).some((t) => {
+    const h = hariIni(new Date(t));
+    return h >= awal && h <= akhir;
+  });
+}
 
 export function ringkas(d: DataResponden, hari: string): Ringkasan {
   const mulai = d.profil.mulai_program;
@@ -201,11 +172,13 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
   const hariDalamMinggu = Math.max(0, selisihHari(rentang(mulai, minggu).awal, hari));
   const cm = catatanMinggu(d.catatan, mulai, minggu);
   const cemasMinggu = cm.length ? cm.reduce((n, c) => n + c.cemas, 0) / cm.length : null;
-  const aksesTerakhir = d.akses.reduce<string | null>(
-    (t, a) => (t == null || a.terakhir > t ? a.terakhir : t),
+  const aktivitasTerakhir = waktuAktivitas(d).reduce<string | null>(
+    (t, w) => (t == null || Date.parse(w) > Date.parse(t) ? w : t),
     null,
   );
-  const hariTanpaAkses = aksesTerakhir ? selisihHari(hariIni(new Date(aksesTerakhir)), hari) : null;
+  const hariTanpaAktivitas = aktivitasTerakhir
+    ? selisihHari(hariIni(new Date(aktivitasTerakhir)), hari)
+    : null;
   const sesiBerlaku = sesiMinggu(minggu);
 
   // Alasan "Perlu perhatian", urut dari yang paling penting.
@@ -216,10 +189,10 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
     const [min, max] = [Math.min(...nilai), Math.max(...nilai)];
     perhatian.push(`Cemas ${min === max ? min : `${min}–${max}`} pada ${tinggi.length} catatan terakhir`);
   }
-  if (hariTanpaAkses == null) {
-    if (selisihHari(mulai, hari) >= 2) perhatian.push("Belum pernah membuka website");
-  } else if (hariTanpaAkses >= BATAS_TIDAK_AKTIF) {
-    perhatian.push(`Tidak membuka website ${hariTanpaAkses} hari`);
+  if (hariTanpaAktivitas == null) {
+    if (selisihHari(mulai, hari) >= 2) perhatian.push("Belum ada aktivitas sama sekali");
+  } else if (hariTanpaAktivitas >= BATAS_TIDAK_AKTIF) {
+    perhatian.push(`Tidak ada aktivitas ${hariTanpaAktivitas} hari`);
   }
   if (hariDalamMinggu >= 3 && cm.length === 0) perhatian.push("Belum isi catatan harian minggu ini");
 
@@ -232,18 +205,19 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
     modulTercapai: modulTercapai(d.penerapan, minggu),
     catatanMinggu: cm.length,
     cemasMinggu,
-    aksesTerakhir,
-    hariTanpaAkses,
+    aktivitasTerakhir,
+    hariTanpaAktivitas,
     perhatian,
-    tidakAktif: hariTanpaAkses == null || hariTanpaAkses >= BATAS_TIDAK_AKTIF,
+    tidakAktif: hariTanpaAktivitas == null || hariTanpaAktivitas >= BATAS_TIDAK_AKTIF,
   };
 }
 
-/** Semua responden yang sudah diringkas, urut dari akses terbaru. */
+/** Semua responden yang sudah diringkas, urut dari aktivitas terbaru. */
 export async function getRingkasan() {
   const [{ hari }, semua] = await Promise.all([getAdmin(), getSemuaResponden()]);
   const daftar = semua.map((d) => ringkas(d, hari));
-  daftar.sort((a, b) => (b.aksesTerakhir ?? "").localeCompare(a.aksesTerakhir ?? ""));
+  const waktu = (r: Ringkasan) => (r.aktivitasTerakhir ? Date.parse(r.aktivitasTerakhir) : 0);
+  daftar.sort((a, b) => waktu(b) - waktu(a));
   return { hari, daftar };
 }
 
@@ -256,7 +230,7 @@ const jamWib = new Intl.DateTimeFormat("id-ID", {
 });
 
 /** "Hari ini · 16.05", "Kemarin · 19.40", "6 hari lalu", atau null bila belum pernah. */
-export function formatAkses(iso: string | null, hari: string) {
+export function formatAktivitas(iso: string | null, hari: string) {
   if (!iso) return null;
   const lalu = selisihHari(hariIni(new Date(iso)), hari);
   if (lalu <= 0) return `Hari ini · ${jamWib.format(new Date(iso))}`;

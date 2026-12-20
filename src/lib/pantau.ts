@@ -21,15 +21,3 @@ export function rataCemas(catatan: Catatan[], mulai: string, w: number) {
   if (!isi.length) return null;
   return isi.reduce((n, c) => n + c.cemas, 0) / isi.length;
 }
-
-/** Jumlah kunjungan: rangkaian halaman dengan jeda < 30 menit dihitung satu kali. Urutkan dari terlama. */
-export function hitungKunjungan(rows: { mulai: string; durasi_detik: number }[]) {
-  let kunjungan = 0;
-  let akhirSebelum = -Infinity;
-  for (const r of rows) {
-    const t = Date.parse(r.mulai);
-    if (t - akhirSebelum > 30 * 60_000) kunjungan++;
-    akhirSebelum = Math.max(akhirSebelum, t + r.durasi_detik * 1000);
-  }
-  return kunjungan;
-}

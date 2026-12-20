@@ -1,6 +1,6 @@
 import "server-only";
 import { hariIni, tambahHari } from "@/lib/program";
-import type { Catatan, Log, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
+import type { Catatan, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
 
 /*
  * Data contoh untuk melihat tampilan area pasien TANPA Supabase.
@@ -64,23 +64,5 @@ export function demoCatatan(): Catatan[] {
     cemas,
     keluhan,
     catatan,
-  }));
-}
-
-export function demoLog(): Log[] {
-  const rows: [number, string, string, number, string][] = [
-    [0, "/pemantauan", "Membuka dashboard pemantauan", 180, "Ponsel"],
-    [1, "/modul", "Membuka halaman Modul Saya", 300, "Ponsel"],
-    [2, "/catatan", "Mengisi catatan keluhan harian", 120, "Ponsel"],
-    [4, "/video", "Menonton ulang bagian Modul 2", 240, "Tablet"],
-    [6, "/video", "Menonton video lengkap · Sesi 1", 300, "Ponsel"],
-  ];
-  return rows.map(([lalu, halaman, aktivitas, durasi, perangkat], i) => ({
-    id: i + 1,
-    halaman,
-    aktivitas,
-    perangkat,
-    mulai: new Date(Date.now() - lalu * 86_400_000 - 3 * 3_600_000).toISOString(),
-    durasi_detik: durasi,
   }));
 }

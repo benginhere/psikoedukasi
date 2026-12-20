@@ -69,23 +69,11 @@ create table if not exists public.catatan_harian (
   unique (user_id, tanggal)
 );
 
--- Log aktivitas akses (user engagement log), diisi otomatis oleh website.
-create table if not exists public.log_aktivitas (
-  id            bigint generated always as identity primary key,
-  user_id       uuid not null references public.profiles (id) on delete cascade,
-  halaman       text not null,
-  aktivitas     text not null,
-  perangkat     text,
-  mulai         timestamptz not null default now(),
-  durasi_detik  integer not null default 0 check (durasi_detik >= 0)
-);
-create index if not exists log_aktivitas_user_idx on public.log_aktivitas (user_id, mulai desc);
-
 -- RLS: pasien hanya melihat dan menulis datanya sendiri; admin/peneliti membaca semua.
 do $$
 declare t text;
 begin
-  foreach t in array array['sesi_video', 'penerapan_modul', 'catatan_harian', 'log_aktivitas'] loop
+  foreach t in array array['sesi_video', 'penerapan_modul', 'catatan_harian'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "baca milik sendiri atau admin" on public.%I', t);
     execute format(
@@ -108,8 +96,6 @@ create policy "hapus milik sendiri" on public.penerapan_modul for delete to auth
   using (user_id = (select auth.uid()));
 
 -- Hak akses Data API (lihat catatan di 0001). Pengguna tanpa login tidak diberi akses.
-grant select, insert, update on public.sesi_video, public.catatan_harian, public.log_aktivitas
-  to authenticated;
+grant select, insert, update on public.sesi_video, public.catatan_harian to authenticated;
 grant select, insert, update, delete on public.penerapan_modul to authenticated;
-grant all on public.sesi_video, public.penerapan_modul, public.catatan_harian, public.log_aktivitas
-  to service_role;
+grant all on public.sesi_video, public.penerapan_modul, public.catatan_harian to service_role;

@@ -1,7 +1,7 @@
 import "server-only";
-import type { AksesHarian, DataResponden } from "@/lib/admin";
+import type { DataResponden } from "@/lib/admin";
 import * as demo from "@/lib/demo";
-import type { Catatan, Log, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
+import type { Catatan, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
 import { hariIni, KELUHAN, MODUL, mingguKe, tambahHari } from "@/lib/program";
 
 /*
@@ -57,14 +57,14 @@ const DAFTAR: [string, string, string, number, Pola][] = [
   ["Jumiyem", "R-30", "081211110030", 9, "rajin"],
 ];
 
-const PELUANG: Record<Pola, { akses: number; catatan: number; modul: number; cemas: number }> = {
-  rajin: { akses: 0.85, catatan: 0.9, modul: 1.1, cemas: 4 },
-  sedang: { akses: 0.6, catatan: 0.7, modul: 0.75, cemas: 5 },
-  jarang: { akses: 0.35, catatan: 0.4, modul: 0.4, cemas: 6 },
-  cemas: { akses: 0.8, catatan: 1, modul: 0.4, cemas: 7 },
-  menghilang: { akses: 0.5, catatan: 0.3, modul: 0.2, cemas: 6 },
-  "tanpa-catatan": { akses: 0.6, catatan: 0.6, modul: 0.4, cemas: 6 },
-  "belum-aktif": { akses: 0, catatan: 0, modul: 0, cemas: 5 },
+const PELUANG: Record<Pola, { catatan: number; modul: number; cemas: number }> = {
+  rajin: { catatan: 0.9, modul: 1.1, cemas: 4 },
+  sedang: { catatan: 0.7, modul: 0.75, cemas: 5 },
+  jarang: { catatan: 0.4, modul: 0.4, cemas: 6 },
+  cemas: { catatan: 1, modul: 0.4, cemas: 7 },
+  menghilang: { catatan: 0.3, modul: 0.2, cemas: 6 },
+  "tanpa-catatan": { catatan: 0.6, modul: 0.4, cemas: 6 },
+  "belum-aktif": { catatan: 0, modul: 0, cemas: 5 },
 };
 
 const CERITA = [
@@ -72,15 +72,6 @@ const CERITA = [
   "Sudah cerita ke anak, rasanya lebih lega.",
   "Latihan napas membantu sebelum tidur.",
   "Agak mual setelah kontrol, tapi sudah membaik.",
-];
-
-const HALAMAN: [string, string][] = [
-  ["/beranda", "Membuka beranda"],
-  ["/pemantauan", "Membuka dashboard pemantauan"],
-  ["/modul", "Membuka halaman Modul Saya"],
-  ["/catatan", "Mengisi catatan keluhan harian"],
-  ["/video", "Menonton ulang bagian Modul 2"],
-  ["/jadwal", "Melihat jadwal sesi"],
 ];
 
 /** Pembangkit acak sederhana dengan benih tetap (mulberry32). */
@@ -100,9 +91,8 @@ const idKe = (i: number) => `00000000-0000-0000-0000-${String(i + 1).padStart(12
 const pukul = (tanggal: string, jam: number, menit: number) =>
   `${tanggal}T${String(jam).padStart(2, "0")}:${String(menit).padStart(2, "0")}:00+07:00`;
 
-type Lengkap = DataResponden & { log: Log[] };
 
-function buat(i: number, hari: string): Lengkap {
+function buat(i: number, hari: string): DataResponden {
   const [nama, kode, whatsapp, lalu, pola] = DAFTAR[i];
   const rnd = acak(i * 7919 + 17);
   const p = PELUANG[pola];
@@ -118,37 +108,14 @@ function buat(i: number, hari: string): Lengkap {
   };
   const minggu = mingguKe(mulai, hari);
 
-  // Akses & log per hari.
-  const log: Log[] = [];
-  for (let d = 0; d <= lalu; d++) {
-    const tanggal = tambahHari(mulai, d);
-    const menghilang = pola === "menghilang" && d > lalu - 6;
-    if (menghilang || rnd() > p.akses) continue;
-    const kali = 1 + Math.floor(rnd() * 3);
-    let jam = 7 + Math.floor(rnd() * 12);
-    for (let k = 0; k < kali; k++) {
-      const [halaman, aktivitas] = d === 0 && k === 0 ? ["/video", "Menonton video lengkap · Sesi 1"] : HALAMAN[Math.floor(rnd() * HALAMAN.length)];
-      const mulaiLog = pukul(tanggal, Math.min(22, jam), Math.floor(rnd() * 60));
-      if (Date.parse(mulaiLog) > Date.now()) continue;
-      log.push({
-        id: i * 1000 + log.length + 1,
-        halaman,
-        aktivitas,
-        perangkat: rnd() < 0.85 ? "Ponsel" : "Tablet",
-        mulai: mulaiLog,
-        durasi_detik: 60 + Math.floor(rnd() * 480),
-      });
-      jam += 1 + Math.floor(rnd() * 3);
-    }
-  }
-  log.sort((a, b) => b.mulai.localeCompare(a.mulai));
-
   // Catatan harian.
   const catatan: Catatan[] = [];
   const awalMingguIni = tambahHari(mulai, (minggu - 1) * 7);
   for (let d = lalu; d >= 0; d--) {
     const tanggal = tambahHari(mulai, d);
     if (pola === "tanpa-catatan" && tanggal >= awalMingguIni) continue;
+    if (pola === "menghilang" && d > lalu - 6) continue;
+    if (pola === "belum-aktif") continue;
     if (rnd() > p.catatan) continue;
     const turun = Math.floor(d / 7) * 0.7; // cemas pelan-pelan turun tiap minggu
     let cemas = Math.round(p.cemas - turun + (rnd() * 3 - 1.5));
@@ -185,45 +152,24 @@ function buat(i: number, hari: string): Lengkap {
     }
   }
 
-  return { profil, sesi, penerapan, catatan, akses: aksesDari(log), log };
-}
-
-function aksesDari(log: Log[]): AksesHarian[] {
-  const m = new Map<string, AksesHarian>();
-  for (const l of log) {
-    const t = hariIni(new Date(l.mulai));
-    const a = m.get(t) ?? { tanggal: t, jumlah: 0, durasi_detik: 0, terakhir: l.mulai };
-    a.jumlah++;
-    a.durasi_detik += l.durasi_detik;
-    if (l.mulai > a.terakhir) a.terakhir = l.mulai;
-    m.set(t, a);
-  }
-  return [...m.values()].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  return { profil, sesi, penerapan, catatan };
 }
 
 /** Sari Rahayu memakai data yang sama dengan mode contoh area pasien. */
-function sari(): Lengkap {
-  const log = demo.demoLog();
+function sari(): DataResponden {
   return {
     profil: demo.demoProfil(),
     sesi: demo.demoSesiVideo(),
     penerapan: demo.demoPenerapan(),
     catatan: demo.demoCatatan(),
-    akses: aksesDari(log),
-    log,
   };
 }
 
-function semua(): Lengkap[] {
+function semua(): DataResponden[] {
   const hari = hariIni();
   return DAFTAR.map((d, i) => (d[1] === "R-07" ? sari() : buat(i, hari)));
 }
 
 export function demoSemuaResponden(): DataResponden[] {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  return semua().map(({ log, ...d }) => d);
-}
-
-export function demoLogResponden(userId: string): Log[] {
-  return semua().find((d) => d.profil.id === userId)?.log ?? [];
+  return semua();
 }
