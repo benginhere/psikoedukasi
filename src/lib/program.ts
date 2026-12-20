@@ -82,7 +82,7 @@ export const SESI = [
 
 export const MINGGU = [
   { no: 1, judul: "Sesi 1 · Video lengkap", tone: "teal" as Tone },
-  { no: 2, judul: "Penerapan modul & catatan harian", tone: "rose" as Tone },
+  { no: 2, judul: "Praktik di rumah & catatan harian", tone: "rose" as Tone },
   { no: 3, judul: "Sesi 2 · Tonton ulang video", tone: "amber" as Tone },
   { no: 4, judul: "Sesi 3 · Tonton ulang (opsional)", tone: "violet" as Tone },
 ];

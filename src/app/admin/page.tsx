@@ -7,9 +7,8 @@ import { Card, IconWrap, PageHeader, Progress, Tag } from "@/components/pasien-u
 import { JudulKartu, Selisih, Stat } from "@/components/pemantauan-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
 import { aktifAntara, getRingkasan, sesiMinggu } from "@/lib/admin";
-import { hitungPenerapan } from "@/lib/pasien";
 import { catatanMinggu, MINGGU_KE, rataCemas, rentang } from "@/lib/pantau";
-import { formatDesimal, MODUL, TONE, type Tone } from "@/lib/program";
+import { formatDesimal, TONE, type Tone } from "@/lib/program";
 
 /* 08 · Admin · Ringkasan (Figma 39:426). */
 export const metadata: Metadata = { title: "Ringkasan · Admin Psikoedukasi" };
@@ -62,18 +61,6 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
       nilai: pct(sesiDitonton),
       teks: `${sesiDitonton}/${n}`,
     },
-    ...MODUL.map((m) => {
-      const capai = kohort.filter(
-        (r) => hitungPenerapan(r.penerapan, w)[m.no - 1] >= (m.no === 2 ? 3 : m.target),
-      ).length;
-      return {
-        icon: m.icon as GlyphName,
-        tone: m.tone as Tone,
-        label: `Modul ${m.no} · ${m.tugasSingkat}`,
-        nilai: pct(capai),
-        teks: `${Math.round(pct(capai) * 100)}%`,
-      };
-    }),
   ];
   const rataCatatan = rata(kohort.map((r) => catatanMinggu(r.catatan, r.profil.mulai_program, w).length));
   baris.push({
@@ -91,7 +78,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
       <PageHeader
         overline={`Dashboard Admin · Minggu ke-${w} program`}
         title="Perkembangan Responden"
-        subtitle="Pantau keaktifan, riwayat modul mingguan, dan catatan keluhan harian seluruh responden."
+        subtitle="Pantau keaktifan, kepatuhan menonton video, dan catatan keluhan harian seluruh responden."
         actions={
           <nav aria-label="Pilih minggu program" className="flex rounded-full border border-line bg-card p-1">
             {MINGGU_KE.map((m) => (
@@ -125,7 +112,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
               <p className="t-caption text-ink-muted">Terdaftar di program</p>
             </Stat>
             <Stat icon="activity" tone="rose" label={`Aktif minggu ke-${w}`} nilai={`${aktif} / ${n}`}>
-              <p className="t-caption text-ink-muted">Menonton, mengisi catatan, atau menandai tugas</p>
+              <p className="t-caption text-ink-muted">Menonton video atau mengisi catatan</p>
             </Stat>
             <Stat icon="play" tone="teal" label={`Sesi ${sesi.no} ditonton`} nilai={`${sesiDitonton} / ${n}`}>
               <p className="t-caption text-ink-muted">Video lengkap 4 modul</p>
@@ -155,7 +142,7 @@ async function RingkasanIsi({ searchParams }: PageProps<"/admin">) {
           <div className="flex flex-col items-start gap-5 xl:flex-row">
             <Card className="flex w-full min-w-0 flex-1 flex-col gap-5 p-5 sm:p-7">
               <JudulKartu
-                judul="Riwayat modul mingguan"
+                judul="Kepatuhan mingguan"
                 sub={`Persentase responden yang memenuhi target · Minggu ${w}`}
               />
               <ul className="flex flex-col gap-4">

@@ -115,7 +115,7 @@ async function DetailIsi({ params }: Props) {
         >
           <p className="t-caption text-ink-muted">
             {aktivitas?.includes(" · ") ? `Pukul ${aktivitas.split(" · ")[1]} · ` : ""}
-            Video, catatan, atau tugas modul
+            Menonton video atau mengisi catatan
           </p>
         </Stat>
         <Stat icon="play" tone="teal" label="Sesi video" nilai={`${r.sesiSelesai} / 3`}>
@@ -153,7 +153,6 @@ async function DetailIsi({ params }: Props) {
             mulai={mulai}
             hari={hari}
             sesiVideo={d.sesi}
-            penerapan={d.penerapan}
             catatan={d.catatan}
           />
           <Perkembangan minggu={minggu} rata={rata} />

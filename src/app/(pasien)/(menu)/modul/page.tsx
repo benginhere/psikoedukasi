@@ -123,7 +123,7 @@ async function ModulPageIsi() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
           <h2 className="t-overline">Isi Video</h2>
           <p className="t-caption">
-            Durasi tiap modul menyesuaikan isi video · tiap modul punya tugas penerapan mingguan
+            Durasi tiap modul menyesuaikan isi video · tiap modul punya latihan untuk dipraktikkan di rumah
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -152,7 +152,7 @@ async function ModulPageIsi() {
                 <h3 className="t-h4">{m.judul}</h3>
                 <p className="t-caption text-ink-muted">{m.ringkas}</p>
                 <div className={`flex w-full flex-col gap-0.5 rounded-xl px-3 py-2.5 ${t.soft}`}>
-                  <p className={`t-overline ${t.text}`}>Tugas mingguan</p>
+                  <p className={`t-overline ${t.text}`}>Coba di rumah</p>
                   <p className="t-label-sm">{m.tugas}</p>
                 </div>
                 <Link

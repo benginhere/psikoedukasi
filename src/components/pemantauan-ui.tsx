@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Card, IconWrap, Tag } from "@/components/pasien-ui";
 import { Glyph, type GlyphName } from "@/components/ui";
-import { hitungPenerapan, statusSesi, type Catatan, type Penerapan, type SesiVideo } from "@/lib/pasien";
+import { statusSesi, type Catatan, type SesiVideo } from "@/lib/pasien";
 import { catatanMinggu, MINGGU_KE } from "@/lib/pantau";
-import { formatDesimal, MODUL, SESI, type Tone } from "@/lib/program";
+import { formatDesimal, SESI, type Tone } from "@/lib/program";
 
 /* Kartu-kartu pemantauan (Figma 6:93), dipakai halaman Pemantauan pasien dan Detail Responden admin. */
 
@@ -90,14 +90,12 @@ export function RiwayatMingguan({
   mulai,
   hari,
   sesiVideo,
-  penerapan,
   catatan,
 }: {
   minggu: number;
   mulai: string;
   hari: string;
   sesiVideo: SesiVideo[];
-  penerapan: Penerapan[];
   catatan: Catatan[];
 }) {
   const baris: { icon: GlyphName; tone: Tone; judul: string; sub: string; sel: (w: number) => Sel }[] = [
@@ -116,25 +114,6 @@ export function RiwayatMingguan({
         return { teks: "Belum", tone: "amber" };
       },
     },
-    ...MODUL.map((m) => ({
-      icon: m.icon as GlyphName,
-      tone: m.tone as Tone,
-      judul: `Modul ${m.no}`,
-      sub: m.tugasSingkat,
-      sel: (w: number): Sel => {
-        if (w > minggu) return null;
-        const n = hitungPenerapan(penerapan, w)[m.no - 1];
-        // Modul 2: latihan napas 3–5× seminggu, cukup bila sudah 3×.
-        const minimal = m.no === 2 ? 3 : m.target;
-        const cukup = n >= minimal;
-        let teks: string;
-        if (m.no === 2) teks = `${n}×`;
-        else if (n === 0) teks = "Belum";
-        else if (m.target === 1) teks = `${n}×`;
-        else teks = `${n}/${m.target}`;
-        return { teks, tone: cukup ? "teal" : "amber" };
-      },
-    })),
     {
       icon: "notebook",
       tone: "rose",
@@ -152,7 +131,7 @@ export function RiwayatMingguan({
     <Card className="flex flex-col gap-5 p-5 sm:p-7">
       <JudulKartu
         judul="Riwayat Mingguan"
-        sub="Kepatuhan menonton video & penerapan modul setiap minggu"
+        sub="Kepatuhan menonton video & mengisi catatan harian setiap minggu"
         aksi={<Tag tone="rose">Minggu {minggu} berjalan</Tag>}
       />
       <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">

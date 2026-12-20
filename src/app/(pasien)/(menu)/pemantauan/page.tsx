@@ -9,7 +9,6 @@ import { catatanMinggu, MINGGU_KE, rataCemas } from "@/lib/pantau";
 import {
   getCatatan,
   getPasien,
-  getPenerapan,
   getSesiVideo,
   progresProgram,
 } from "@/lib/pasien";
@@ -28,10 +27,9 @@ export default function PemantauanPage() {
 }
 
 async function PemantauanPageIsi() {
-  const [{ profil, hari, minggu }, sesiVideo, penerapan, catatan] = await Promise.all([
+  const [{ profil, hari, minggu }, sesiVideo, catatan] = await Promise.all([
     getPasien(),
     getSesiVideo(),
-    getPenerapan(),
     getCatatan(60),
   ]);
   const mulai = profil.mulai_program;
@@ -93,7 +91,6 @@ async function PemantauanPageIsi() {
             mulai={mulai}
             hari={hari}
             sesiVideo={sesiVideo}
-            penerapan={penerapan}
             catatan={catatan}
           />
           <Perkembangan minggu={minggu} rata={rata} />

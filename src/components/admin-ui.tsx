@@ -26,20 +26,6 @@ export function KodeTag({ kode }: { kode: string }) {
   );
 }
 
-/** Empat titik: modul yang sudah memenuhi target minggu ini. */
-export function TitikModul({ n }: { n: number }) {
-  return (
-    <span className="inline-flex items-center gap-1.5" aria-label={`${n} dari 4 modul memenuhi target`}>
-      {[0, 1, 2, 3].map((i) => (
-        <span key={i} className={`size-2.5 rounded-full ${i < n ? "bg-teal-600" : "bg-rose-100"}`} aria-hidden />
-      ))}
-      <span className="t-caption ml-0.5 text-ink-muted" aria-hidden>
-        {n}/4
-      </span>
-    </span>
-  );
-}
-
 export function CemasTag({ nilai }: { nilai: number | null }) {
   if (nilai == null) return <span className="t-body text-ink-muted">—</span>;
   return <Tag tone={toneCemas(Math.round(nilai))}>{formatDesimal(nilai)}</Tag>;
@@ -60,7 +46,6 @@ export function TabelResponden({
     "Responden",
     "Minggu",
     "Sesi video",
-    lengkap ? "Penerapan" : "Penerapan modul",
     "Catatan",
     "Cemas",
     lengkap ? "Aktivitas" : "Aktivitas terakhir",
@@ -131,9 +116,6 @@ export function TabelResponden({
                   ) : (
                     <Tag tone="amber">Belum</Tag>
                   )}
-                </td>
-                <td className="px-3 py-4">
-                  <TitikModul n={r.modulTercapai} />
                 </td>
                 <td className={`t-label-sm px-3 py-4 ${r.catatanMinggu === 0 ? "text-rose-600" : ""}`}>
                   {r.catatanMinggu}/7

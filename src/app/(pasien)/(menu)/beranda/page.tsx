@@ -2,22 +2,18 @@ import { Suspense } from "react";
 import Memuat from "../loading";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KartuPenerapan } from "@/components/kartu-penerapan";
 import { Card, PageHeader, Progress, Tag } from "@/components/pasien-ui";
 import { ButtonLink, Glyph, type GlyphName } from "@/components/ui";
 import {
   getCatatan,
   getPasien,
-  getPenerapan,
   getSesiVideo,
-  hitungPenerapan,
   progresProgram,
   statusSesi,
 } from "@/lib/pasien";
 import {
   formatHariTanggal,
   MINGGU,
-  MODUL,
   panggilan,
   salam,
   selisihHari,
@@ -47,10 +43,9 @@ export default function BerandaPage() {
 }
 
 async function BerandaPageIsi() {
-  const [{ profil, hari, minggu }, sesiVideo, penerapan, catatan] = await Promise.all([
+  const [{ profil, hari, minggu }, sesiVideo, catatan] = await Promise.all([
     getPasien(),
     getSesiVideo(),
-    getPenerapan(),
     getCatatan(14),
   ]);
   const mulai = profil.mulai_program;
@@ -58,7 +53,6 @@ async function BerandaPageIsi() {
   // Sesi berikutnya = sesi pertama yang belum selesai.
   const sesiBerikut = SESI.find((s) => statusSesi(s.no, mulai, hari, sesiVideo) !== "selesai");
   const persen = progresProgram(mulai, hari);
-  const jumlah = hitungPenerapan(penerapan, minggu);
   const catatanHariIni = catatan.find((c) => c.tanggal === hari);
   const catatanTerakhir = catatan[0]?.tanggal;
 
@@ -73,17 +67,6 @@ async function BerandaPageIsi() {
       aksi: "Tonton",
     });
   }
-  const napas = MODUL[1];
-  tugas.push({
-    judul: "Penerapan Modul 2 · latihan napas",
-    ket:
-      jumlah[1] >= napas.target
-        ? `Target minggu ini tercapai (${jumlah[1]} kali)`
-        : `${jumlah[1]} dari ${napas.target} kali minggu ini`,
-    selesai: jumlah[1] >= napas.target,
-    href: `/video?t=${MODUL[1].mulai}`,
-    aksi: "Latihan",
-  });
   tugas.push({
     judul: "Isi catatan keluhan harian",
     ket: catatanHariIni ? "Sudah diisi hari ini. Terima kasih!" : "Bagaimana perasaan dan keluhan Anda hari ini?",
@@ -193,29 +176,6 @@ async function BerandaPageIsi() {
           />
         </div>
       </div>
-
-      {/* Penerapan modul */}
-      <Card className="flex flex-col gap-[18px]">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="t-h3">Penerapan modul minggu ini</h2>
-          <p className="t-caption text-ink-muted">
-            Praktikkan isi video dalam keseharian — tercatat di riwayat mingguan
-          </p>
-        </div>
-        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-          {MODUL.map((m, i) => (
-            <KartuPenerapan
-              key={m.no}
-              modul={m.no}
-              icon={m.icon}
-              tone={m.tone}
-              tugas={m.tugasSingkat}
-              target={m.target}
-              jumlah={jumlah[i]}
-            />
-          ))}
-        </div>
-      </Card>
 
       {/* Afirmasi */}
       <Card className="flex items-center gap-[18px] px-7 py-6">

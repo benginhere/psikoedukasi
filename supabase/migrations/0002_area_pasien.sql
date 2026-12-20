@@ -46,16 +46,6 @@ create table if not exists public.sesi_video (
   primary key (user_id, sesi)
 );
 
--- Tugas penerapan modul: satu baris setiap kali pasien menandai tugas sudah dilakukan.
-create table if not exists public.penerapan_modul (
-  id          bigint generated always as identity primary key,
-  user_id     uuid not null references public.profiles (id) on delete cascade,
-  modul       smallint not null check (modul between 1 and 4),
-  minggu      smallint not null check (minggu between 1 and 4),
-  dilakukan   timestamptz not null default now()
-);
-create index if not exists penerapan_modul_user_idx on public.penerapan_modul (user_id, minggu);
-
 -- Catatan keluhan harian (satu per hari, bisa diperbarui di hari yang sama).
 create table if not exists public.catatan_harian (
   id          bigint generated always as identity primary key,
@@ -73,7 +63,7 @@ create table if not exists public.catatan_harian (
 do $$
 declare t text;
 begin
-  foreach t in array array['sesi_video', 'penerapan_modul', 'catatan_harian'] loop
+  foreach t in array array['sesi_video', 'catatan_harian'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "baca milik sendiri atau admin" on public.%I', t);
     execute format(
@@ -90,12 +80,6 @@ begin
   end loop;
 end $$;
 
--- Pasien boleh membatalkan tanda tugas yang keliru.
-drop policy if exists "hapus milik sendiri" on public.penerapan_modul;
-create policy "hapus milik sendiri" on public.penerapan_modul for delete to authenticated
-  using (user_id = (select auth.uid()));
-
 -- Hak akses Data API (lihat catatan di 0001). Pengguna tanpa login tidak diberi akses.
 grant select, insert, update on public.sesi_video, public.catatan_harian to authenticated;
-grant select, insert, update, delete on public.penerapan_modul to authenticated;
-grant all on public.sesi_video, public.penerapan_modul, public.catatan_harian to service_role;
+grant all on public.sesi_video, public.catatan_harian to service_role;

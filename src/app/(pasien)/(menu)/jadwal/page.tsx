@@ -29,12 +29,12 @@ const DESKRIPSI_SESI: Record<1 | 2 | 3, string> = {
 };
 
 const ISI_MINGGU: { judul: string; poin: [string, string]; sesi?: 1 | 2 | 3 }[] = [
-  { judul: SESI[0].judul, poin: ["Video lengkap · 4 modul", "Mulai penerapan modul"], sesi: 1 },
-  { judul: "Penerapan modul & pemantauan", poin: ["Penerapan 4 modul", "Catatan harian"] },
+  { judul: SESI[0].judul, poin: ["Video lengkap · 4 modul", "Mulai praktik di rumah"], sesi: 1 },
+  { judul: "Praktik di rumah & pemantauan", poin: ["Praktikkan isi 4 modul", "Catatan harian"] },
   { judul: SESI[1].judul, poin: ["Tonton ulang video", "Ajak keluarga menonton"], sesi: 2 },
   {
     judul: SESI[2].judul,
-    poin: ["Tonton ulang video (opsional)", "Catatan harian & penerapan modul"],
+    poin: ["Tonton ulang video (opsional)", "Catatan harian & praktik di rumah"],
     sesi: 3,
   },
 ];
@@ -125,7 +125,7 @@ async function JadwalPageIsi({
                 <p className="t-overline text-teal-600">Semua sesi selesai</p>
                 <p className="t-h3">Terima kasih sudah mengikuti semua sesi video</p>
                 <p className="t-body text-ink-muted">
-                  Tetap lanjutkan penerapan modul dan catatan harian Anda.
+                  Tetap lanjutkan praktik di rumah dan catatan harian Anda.
                 </p>
               </div>
             </section>

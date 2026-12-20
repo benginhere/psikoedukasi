@@ -25,8 +25,6 @@ export type SesiVideo = {
   diperbarui: string;
 };
 
-export type Penerapan = { id: number; modul: number; minggu: number; dilakukan: string };
-
 export type Catatan = {
   id: number;
   tanggal: string;
@@ -72,17 +70,6 @@ export const getSesiVideo = cache(async () => {
   return (data ?? []) as SesiVideo[];
 });
 
-export const getPenerapan = cache(async () => {
-  if (demo.demoAktif()) return connection().then(() => demo.demoPenerapan());
-  const { supabase, profil } = await getPasien();
-  const { data } = await supabase
-    .from("penerapan_modul")
-    .select("id, modul, minggu, dilakukan")
-    .eq("user_id", profil.id)
-    .order("dilakukan");
-  return (data ?? []) as Penerapan[];
-});
-
 /** Catatan harian, terbaru dulu. */
 export const getCatatan = cache(async (hariTerakhir = 60) => {
   if (demo.demoAktif()) return connection().then(() => demo.demoCatatan());
@@ -95,13 +82,6 @@ export const getCatatan = cache(async (hariTerakhir = 60) => {
     .order("tanggal", { ascending: false });
   return (data ?? []) as Catatan[];
 });
-
-/** Jumlah tugas penerapan per modul untuk minggu tertentu. */
-export function hitungPenerapan(rows: Penerapan[], minggu: number) {
-  const n = [0, 0, 0, 0];
-  for (const r of rows) if (r.minggu === minggu) n[r.modul - 1]++;
-  return n;
-}
 
 /** Status sesi video: selesai, berjalan (sudah terbuka), atau akan datang. */
 export function statusSesi(

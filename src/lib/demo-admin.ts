@@ -1,8 +1,8 @@
 import "server-only";
 import type { DataResponden } from "@/lib/admin";
 import * as demo from "@/lib/demo";
-import type { Catatan, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
-import { hariIni, KELUHAN, MODUL, mingguKe, tambahHari } from "@/lib/program";
+import type { Catatan, Profil, SesiVideo } from "@/lib/pasien";
+import { hariIni, KELUHAN, mingguKe, tambahHari } from "@/lib/program";
 
 /*
  * Data contoh dashboard admin (30 responden fiktif). Hanya dipakai saat mode contoh aktif
@@ -57,14 +57,14 @@ const DAFTAR: [string, string, string, number, Pola][] = [
   ["Jumiyem", "R-30", "081211110030", 9, "rajin"],
 ];
 
-const PELUANG: Record<Pola, { catatan: number; modul: number; cemas: number }> = {
-  rajin: { catatan: 0.9, modul: 1.1, cemas: 4 },
-  sedang: { catatan: 0.7, modul: 0.75, cemas: 5 },
-  jarang: { catatan: 0.4, modul: 0.4, cemas: 6 },
-  cemas: { catatan: 1, modul: 0.4, cemas: 7 },
-  menghilang: { catatan: 0.3, modul: 0.2, cemas: 6 },
-  "tanpa-catatan": { catatan: 0.6, modul: 0.4, cemas: 6 },
-  "belum-aktif": { catatan: 0, modul: 0, cemas: 5 },
+const PELUANG: Record<Pola, { catatan: number; cemas: number }> = {
+  rajin: { catatan: 0.9, cemas: 4 },
+  sedang: { catatan: 0.7, cemas: 5 },
+  jarang: { catatan: 0.4, cemas: 6 },
+  cemas: { catatan: 1, cemas: 7 },
+  menghilang: { catatan: 0.3, cemas: 6 },
+  "tanpa-catatan": { catatan: 0.6, cemas: 6 },
+  "belum-aktif": { catatan: 0, cemas: 5 },
 };
 
 const CERITA = [
@@ -141,18 +141,7 @@ function buat(i: number, hari: string): DataResponden {
   if (lalu >= 14 && sesi.length && rnd() < 0.8)
     sesi.push({ sesi: 2, posisi_detik: 300, ditonton_detik: 285, selesai: true, diperbarui });
 
-  // Penerapan modul per minggu (minggu berjalan sebanding dengan hari yang sudah lewat).
-  const penerapan: Penerapan[] = [];
-  for (let w = 1; w <= minggu; w++) {
-    const bagian = w < minggu ? 1 : Math.min(1, (lalu - (w - 1) * 7 + 1) / 7);
-    for (const m of MODUL) {
-      const n = Math.round(m.target * p.modul * bagian * (0.6 + rnd() * 0.6));
-      for (let k = 0; k < Math.min(n, m.target + 1); k++)
-        penerapan.push({ id: penerapan.length + 1, modul: m.no, minggu: w, dilakukan: diperbarui });
-    }
-  }
-
-  return { profil, sesi, penerapan, catatan };
+  return { profil, sesi, catatan };
 }
 
 /** Sari Rahayu memakai data yang sama dengan mode contoh area pasien. */
@@ -160,7 +149,6 @@ function sari(): DataResponden {
   return {
     profil: demo.demoProfil(),
     sesi: demo.demoSesiVideo(),
-    penerapan: demo.demoPenerapan(),
     catatan: demo.demoCatatan(),
   };
 }

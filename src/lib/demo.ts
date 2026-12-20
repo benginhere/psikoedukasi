@@ -1,6 +1,6 @@
 import "server-only";
 import { hariIni, tambahHari } from "@/lib/program";
-import type { Catatan, Penerapan, Profil, SesiVideo } from "@/lib/pasien";
+import type { Catatan, Profil, SesiVideo } from "@/lib/pasien";
 
 /*
  * Data contoh untuk melihat tampilan area pasien TANPA Supabase.
@@ -30,17 +30,6 @@ export function demoSesiVideo(): SesiVideo[] {
   return [
     { sesi: 1, posisi_detik: 300, ditonton_detik: 300, selesai: true, diperbarui: new Date().toISOString() },
   ];
-}
-
-export function demoPenerapan(): Penerapan[] {
-  const rows: Penerapan[] = [];
-  let id = 1;
-  const add = (modul: number, minggu: number, n: number) => {
-    for (let i = 0; i < n; i++) rows.push({ id: id++, modul, minggu, dilakukan: new Date().toISOString() });
-  };
-  add(1, 1, 3); add(2, 1, 4); add(3, 1, 1); add(4, 1, 1);
-  add(1, 2, 2); add(2, 2, 5);
-  return rows;
 }
 
 export function demoCatatan(): Catatan[] {

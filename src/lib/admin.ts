@@ -7,15 +7,13 @@ import { demoAktif } from "@/lib/demo";
 import * as demo from "@/lib/demo-admin";
 import {
   getPasien,
-  hitungPenerapan,
   statusSesi,
   type Catatan,
-  type Penerapan,
   type Profil,
   type SesiVideo,
 } from "@/lib/pasien";
 import { catatanMinggu, rentang } from "@/lib/pantau";
-import { hariIni, MODUL, mingguKe, selisihHari, SESI } from "@/lib/program";
+import { hariIni, mingguKe, selisihHari, SESI } from "@/lib/program";
 
 /* Data dashboard admin (Figma bagian D). Admin membaca data semua responden lewat RLS
    ("baca milik sendiri atau admin"), jadi tidak perlu kunci rahasia di sini. */
@@ -24,7 +22,6 @@ import { hariIni, MODUL, mingguKe, selisihHari, SESI } from "@/lib/program";
 export type DataResponden = {
   profil: Profil;
   sesi: SesiVideo[];
-  penerapan: Penerapan[];
   /** `dibuat`: waktu catatan pertama kali disimpan (dipakai untuk aktivitas terakhir). */
   catatan: (Catatan & { dibuat?: string })[];
 };
@@ -61,7 +58,7 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
   if (demoAktif()) return demo.demoSemuaResponden();
 
   type Baris<T> = T & { user_id: string };
-  const [profil, sesi, penerapan, catatan] = await Promise.all([
+  const [profil, sesi, catatan] = await Promise.all([
     ambilSemua<Profil>((a, b) =>
       supabase
         .from("profiles")
@@ -76,13 +73,6 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
         .select("user_id, sesi, posisi_detik, ditonton_detik, selesai, diperbarui")
         .order("user_id")
         .order("sesi")
-        .range(a, b),
-    ),
-    ambilSemua<Baris<Penerapan>>((a, b) =>
-      supabase
-        .from("penerapan_modul")
-        .select("user_id, id, modul, minggu, dilakukan")
-        .order("id")
         .range(a, b),
     ),
     ambilSemua<Baris<Catatan & { dibuat: string }>>((a, b) =>
@@ -100,11 +90,10 @@ export const getSemuaResponden = cache(async (): Promise<DataResponden[]> => {
     for (const r of rows) m.set(r.user_id, [...(m.get(r.user_id) ?? []), r]);
     return m;
   };
-  const [s, p, c] = [kelompok(sesi), kelompok(penerapan), kelompok(catatan)];
+  const [s, c] = [kelompok(sesi), kelompok(catatan)];
   return profil.map((pr) => ({
     profil: pr,
     sesi: s.get(pr.id) ?? [],
-    penerapan: p.get(pr.id) ?? [],
     catatan: c.get(pr.id) ?? [],
   }));
 });
@@ -119,12 +108,6 @@ export async function getResponden(kode: string) {
 
 /* ---------- Ringkasan per responden ---------- */
 
-/** Apakah jumlah penerapan modul sudah memenuhi target mingguan (Modul 2 cukup 3×). */
-export function modulTercapai(penerapan: Penerapan[], w: number) {
-  const n = hitungPenerapan(penerapan, w);
-  return MODUL.filter((m) => n[m.no - 1] >= (m.no === 2 ? 3 : m.target)).length;
-}
-
 /** Sesi wajib terakhir yang sudah terbuka pada minggu w. */
 export function sesiMinggu(w: number) {
   return [...SESI].reverse().find((s) => s.minggu <= w && !s.opsional) ?? SESI[0];
@@ -137,10 +120,9 @@ export type Ringkasan = DataResponden & {
   sesiSelesai: number;
   /** Sesi wajib yang sedang berlaku sudah ditonton. */
   sesiTerbaruDitonton: boolean;
-  modulTercapai: number;
   catatanMinggu: number;
   cemasMinggu: number | null;
-  /** Waktu aktivitas terakhir (menonton video, mengisi catatan, atau menandai tugas modul). */
+  /** Waktu aktivitas terakhir (menonton video atau mengisi catatan harian). */
   aktivitasTerakhir: string | null;
   hariTanpaAktivitas: number | null;
   perhatian: string[];
@@ -149,11 +131,10 @@ export type Ringkasan = DataResponden & {
 
 const BATAS_TIDAK_AKTIF = 5; // hari tanpa aktivitas
 
-/** Semua waktu aktivitas responden (ISO): video, catatan harian, dan tugas modul. */
+/** Semua waktu aktivitas responden (ISO): video dan catatan harian. */
 export function waktuAktivitas(d: DataResponden) {
   return [
     ...d.sesi.map((s) => s.diperbarui),
-    ...d.penerapan.map((p) => p.dilakukan),
     ...d.catatan.map((c) => c.dibuat ?? `${c.tanggal}T12:00:00+07:00`),
   ];
 }
@@ -202,7 +183,6 @@ export function ringkas(d: DataResponden, hari: string): Ringkasan {
     hariDalamMinggu,
     sesiSelesai: d.sesi.filter((s) => s.selesai).length,
     sesiTerbaruDitonton: statusSesi(sesiBerlaku.no, mulai, hari, d.sesi) === "selesai",
-    modulTercapai: modulTercapai(d.penerapan, minggu),
     catatanMinggu: cm.length,
     cemasMinggu,
     aktivitasTerakhir,

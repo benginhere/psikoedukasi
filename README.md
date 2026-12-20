@@ -28,6 +28,8 @@ otomatis mati di Vercel (hanya aktif saat `npm run dev`). Hapus baris itu setela
    - `supabase/migrations/0002_area_pasien.sql`
    - `supabase/migrations/0004_hapus_log_aktivitas.sql` (hanya untuk proyek yang dulu sudah
      menjalankan `0003_admin.sql`; menghapus tabel log akses lama)
+   - `supabase/migrations/0005_hapus_penerapan_modul.sql` (hanya untuk proyek lama; menghapus
+     tabel tugas modul)
 3. Salin `.env.example` menjadi `.env.local`, lalu isi:
    - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari **Project Settings → API Keys**
    - `SUPABASE_SECRET_KEY` dari tempat yang sama (kunci rahasia, jangan dibagikan)
@@ -52,8 +54,8 @@ Dashboard admin hanya bisa dibuka akun berperan admin. Pasien yang membuka `/adm
 ke Beranda, dan aturan RLS di database tetap membatasi pasien pada datanya sendiri.
 
 Responden ditandai **Perlu perhatian** bila: cemas ≥ 8 pada minimal 3 dari 5 catatan terakhir,
-tidak ada aktivitas ≥ 5 hari (menonton video, mengisi catatan, atau menandai tugas modul; atau
-belum pernah sama sekali), atau belum mengisi catatan
+tidak ada aktivitas ≥ 5 hari (menonton video atau mengisi catatan; atau belum pernah sama
+sekali), atau belum mengisi catatan
 harian sampai hari ke-4 minggu berjalan. Aturannya ada di `src/lib/admin.ts` (fungsi `ringkas`).
 
 ## Deploy ke Vercel
