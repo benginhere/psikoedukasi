@@ -11,7 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Button, ButtonLink, Glyph, Icon, type GlyphName } from "@/components/ui";
+import { Button, ButtonLink, Glyph, type GlyphName } from "@/components/ui";
 import { MODUL, SESI, TONE, VIDEO_DURASI, formatDetik } from "@/lib/program";
 import { simpanProgres } from "./actions";
 import { LABEL_LAYAR, NAPAS, POIN, TEKS_LAYAR, TIPS, TITIK_INTERAKTIF } from "./konten";
@@ -54,6 +54,15 @@ export function PemutarVideo({
   const videoRef = useRef<HTMLVideoElement>(null);
   const layarRef = useRef<HTMLElement>(null);
   const [penuh, setPenuh] = useState(false);
+  // Kontrol di atas video: tampil saat dijeda, dan beberapa detik setelah ada gerakan.
+  const [aktifBaru, setAktifBaru] = useState(true);
+  const timerKontrol = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const tunjukkanKontrol = useCallback(() => {
+    setAktifBaru(true);
+    clearTimeout(timerKontrol.current);
+    timerKontrol.current = setTimeout(() => setAktifBaru(false), 2500);
+  }, []);
+  useEffect(() => () => clearTimeout(timerKontrol.current), []);
   const [waktu, setWaktu] = useState(mulai);
   const [main, setMain] = useState(false);
   const [durasi, setDurasi] = useState(VIDEO_DURASI);
@@ -241,6 +250,7 @@ export function PemutarVideo({
   }, [toggle, lompat, gantiLayarPenuh]);
 
   /* ---------- Turunan tampilan ---------- */
+  const kontrolTampil = !main || aktifBaru;
   const idx = modulPada(waktu);
   const modul = MODUL[idx];
   const berikut = MODUL[idx + 1];
@@ -272,8 +282,11 @@ export function PemutarVideo({
           className={
             penuh
               ? "flex h-full w-full flex-col bg-ink"
-              : "overflow-hidden rounded-[28px] bg-teal-100 md:relative"
+              : "overflow-hidden rounded-[28px] bg-ink"
           }
+          onPointerMove={tunjukkanKontrol}
+          onPointerDown={tunjukkanKontrol}
+          onFocus={tunjukkanKontrol}
         >
           <div
             className={
@@ -313,60 +326,70 @@ export function PemutarVideo({
               </video>
             )}
             {!main && (
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center md:hidden">
-                <span className="flex size-14 items-center justify-center rounded-full bg-card/90 text-rose-600 shadow-sm">
-                  <Glyph name="play" size={24} />
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/20">
+                <span className="-mt-6 flex size-12 items-center justify-center rounded-full bg-card/90 text-rose-600 shadow-sm sm:mt-0 sm:size-[72px]">
+                  <Glyph name="play" size={28} />
                 </span>
               </span>
             )}
-          </div>
 
-          {/* Kontrol: melayang di atas ilustrasi pada layar lebar. Untuk video asli selalu di bawah
-              video, agar tidak menutupi takarir yang tertanam di bagian bawah gambar. */}
-          <div className={simulasi && !penuh ? "p-3 md:absolute md:inset-x-6 md:bottom-6 md:p-0" : "p-3"}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[18px] bg-card px-4 py-3 sm:flex-nowrap md:h-[54px] md:px-5">
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={main ? "Jeda video" : "Putar video"}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-rose-600"
-              >
-                {main ? <IkonJeda /> : <Glyph name="play" size={20} />}
-              </button>
-              <Linimasa waktu={waktu} durasi={durasi} onLompat={lompat} />
-              <p className="t-caption shrink-0 text-ink-muted tabular-nums">
-                {formatDetik(waktu)} / {formatDetik(durasi)}
-              </p>
-              {adaCc && (
-                <button
-                  type="button"
-                  onClick={gantiCc}
-                  aria-pressed={cc}
-                  aria-label={cc ? "Sembunyikan teks" : "Tampilkan teks"}
-                  className={`t-label-sm shrink-0 rounded-md px-1 ${
-                    cc ? "text-ink-muted" : "text-ink-muted/50 line-through"
-                  } hover:text-ink`}
-                >
-                  CC
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={gantiKecepatan}
-                aria-label={`Kecepatan putar ${kecepatan} kali, ganti`}
-                className="t-label-sm w-10 shrink-0 rounded-md px-1 text-ink-muted hover:text-ink"
-              >
-                {kecepatan}x
-              </button>
-              <button
-                type="button"
-                onClick={gantiLayarPenuh}
-                aria-label={penuh ? "Keluar dari layar penuh" : "Layar penuh"}
-                title={penuh ? "Keluar dari layar penuh (F)" : "Layar penuh (F)"}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-rose-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-rose-600"
-              >
-                <IkonLayarPenuh keluar={penuh} />
-              </button>
+            {/* Kontrol melayang di atas video (seperti napas_sadar). Saat video berjalan kontrol
+                disembunyikan agar tidak menutupi takarir; muncul lagi saat kursor bergerak/layar disentuh. */}
+            <div
+              className={`absolute inset-x-0 bottom-0 transition-opacity duration-300 ${
+                kontrolTampil ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[70px] bg-gradient-to-b sm:h-[90px] from-ink/0 to-ink/70" />
+              <div className="relative flex flex-col px-2.5 pb-1 sm:gap-1 sm:px-4 sm:pb-3">
+                <Linimasa waktu={waktu} durasi={durasi} onLompat={lompat} />
+                <div className="flex items-center gap-1 text-on-brand">
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    aria-label={main ? "Jeda video" : "Putar video"}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15 sm:size-9 focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    {main ? <IkonJeda /> : <Glyph name="play" size={20} />}
+                  </button>
+                  <p className="t-label-sm shrink-0 tabular-nums">
+                    {formatDetik(waktu)} / {formatDetik(durasi)}
+                  </p>
+                  <span className="flex-1" />
+                  {adaCc && (
+                    <button
+                      type="button"
+                      onClick={gantiCc}
+                      aria-pressed={cc}
+                      aria-label={cc ? "Sembunyikan teks" : "Tampilkan teks"}
+                      className={`t-label-sm flex h-8 shrink-0 items-center rounded-full px-2 sm:h-9 hover:bg-white/15 ${
+                        cc ? "" : "line-through opacity-60"
+                      }`}
+                    >
+                      CC
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={gantiKecepatan}
+                    aria-label={`Kecepatan putar ${kecepatan} kali, ganti`}
+                    className="t-label-sm flex h-8 w-11 shrink-0 sm:h-9 sm:w-12 items-center justify-center rounded-full hover:bg-white/15"
+                  >
+                    {kecepatan}x
+                  </button>
+                  <button
+                    type="button"
+                    onClick={gantiLayarPenuh}
+                    aria-label={penuh ? "Keluar dari layar penuh" : "Layar penuh"}
+                    title={penuh ? "Keluar dari layar penuh (F)" : "Layar penuh (F)"}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15 sm:size-9 focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <IkonLayarPenuh keluar={penuh} />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -521,7 +544,7 @@ function Linimasa({
   };
 
   return (
-    <div className="order-last basis-full sm:order-none sm:basis-auto sm:flex-1">
+    <div className="w-full">
       <div
         ref={ref}
         role="slider"
@@ -531,7 +554,7 @@ function Linimasa({
         aria-valuemax={Math.round(durasi)}
         aria-valuenow={Math.round(waktu)}
         aria-valuetext={`${formatDetik(waktu)} dari ${formatDetik(durasi)}`}
-        className="relative h-[22px] w-full cursor-pointer touch-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+        className="relative h-[22px] w-full cursor-pointer touch-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         onPointerDown={(e) => {
           tarik.current = true;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -543,27 +566,12 @@ function Linimasa({
         onKeyDown={tombol}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute inset-x-0 top-2 h-1.5 rounded-full bg-rose-100" />
-        <div
-          className="absolute top-2 left-0 h-1.5 rounded-full bg-rose-600"
-          style={{ width: persen(waktu) }}
+        <div className="absolute inset-x-0 top-[9px] h-1 rounded-full bg-white/30" />
+        <div className="absolute top-[9px] left-0 h-1 rounded-full bg-rose-600" style={{ width: persen(waktu) }} />
+        <span
+          className="pointer-events-none absolute top-[5px] size-3 -translate-x-1/2 rounded-full bg-card shadow"
+          style={{ left: persen(waktu) }}
         />
-        {MODUL.slice(1).map((m) => (
-          <span
-            key={m.no}
-            className="absolute top-1.5 h-2.5 w-[3px] -translate-x-1/2 bg-card"
-            style={{ left: persen(m.mulai) }}
-          />
-        ))}
-        {TITIK_INTERAKTIF.map((d) => (
-          <span
-            key={d}
-            className="pointer-events-none absolute top-1 -translate-x-1/2"
-            style={{ left: persen(d) }}
-          >
-            <Icon src="/video/marker.svg" size={14} />
-          </span>
-        ))}
       </div>
     </div>
   );
