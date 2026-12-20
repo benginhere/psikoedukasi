@@ -204,19 +204,18 @@ async function ModulPageIsi() {
                 key={m.no}
                 className="flex flex-col gap-3 rounded-[24px] border border-line bg-card p-[22px]"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <IconWrap tone={tone} size={40} radius={12}>
-                      <Glyph name={icon} size={20} />
-                    </IconWrap>
-                    <div className="flex flex-col">
-                      <h3 className="t-h4">Minggu {m.no}</h3>
-                      <p className="t-caption text-ink-muted">
-                        {formatTanggalPendek(awal)} – {formatTanggalPendek(akhir)}
-                      </p>
-                    </div>
-                  </div>
+                {/* Ikon dan label di baris atas, judul di bawahnya: label tidak keluar kartu sempit. */}
+                <div className="flex items-center justify-between gap-2">
+                  <IconWrap tone={tone} size={40} radius={12}>
+                    <Glyph name={icon} size={20} />
+                  </IconWrap>
                   <Tag tone={tone}>{label}</Tag>
+                </div>
+                <div className="flex flex-col">
+                  <h3 className="t-h4">Minggu {m.no}</h3>
+                  <p className="t-caption whitespace-nowrap text-ink-muted">
+                    {formatTanggalPendek(awal)} – {formatTanggalPendek(akhir)}
+                  </p>
                 </div>
                 <Progress
                   value={Math.min(1, kali / target)}
